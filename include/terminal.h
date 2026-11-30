@@ -17,6 +17,5 @@ int term_left();
 int term_right();
 
 int term_render();
-int term_draw_footer();
 
 #endif

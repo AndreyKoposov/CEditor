@@ -9,10 +9,6 @@
 
 #define FOOTER_HEIGHT 2
 
-const char* BG_WHITE = "\033[47m";
-const char* BLACK    = "\033[0;30m";
-const char *RESET    = "\033[0m";
-
 
 static struct termios saved;
 static struct termios terminal;
@@ -20,6 +16,7 @@ static struct termios terminal;
 static size_t X = 1, Y = 1;
 static size_t MAX_X = 1, MAX_Y = 1;
 
+// I/O
 int term_read(char* buffer) {
     if (!buffer) return -1;
 
@@ -46,32 +43,77 @@ int term_write(const char* buffer, size_t bytes) {
     return 0;
 }
 
+// Functions
+int term_save() {
+    return 0;
+}
+
+int term_copy() {
+    return 0;
+}
+
+// Graphics
 int term_update_bounds(size_t* max_x, size_t* max_y) {
     if (!max_x || !max_y) return -1;
 
     struct winsize w;
     ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-    *max_x = w.ws_row;
-    *max_y = w.ws_col;
+    *max_x = w.ws_col;
+    *max_y = w.ws_row;
 
     return 0;
 }
 
 int term_clear() {
-    // Вариант через символ
-    // char buffer[8] = {0};
-    // int total = sprintf(buffer, "\x1b[2J");
-
-    // if (total < 0) 
-    //     return -1;
-
-    // if (term_write(buffer, strlen(buffer)) != 0)
-    //     return -1;
-    // Вариант через system
     if (system("clear") != 0) return -1;
     return 0;
 }
 
+int term_set_pos(size_t col, size_t row) {
+    char buffer[16] = {0};
+    int total = sprintf(buffer, "\x1b[%zu;%zuH", row, col);
+    
+    if (total < 0)
+    return -1;
+    
+    if (term_write(buffer, strlen(buffer)) != 0)
+    return -1;
+    
+    X = col;
+    Y = row;
+    
+    return 0;
+}
+
+int term_draw_at(size_t x, size_t y, char* buffer) {
+    term_set_pos(x, y);
+    term_write(buffer, 1);
+    
+    return 0;
+}
+
+int term_print_esc(const char* esc) {
+    if (term_write(esc, strlen(esc)) != 0)
+        return -1;
+
+    return 0;
+}
+
+int term_render() {
+    size_t new_x;
+    size_t new_y;
+    term_update_bounds(&new_x, &new_y);
+
+    
+    if (MAX_X != new_x || MAX_Y != new_y) {
+        MAX_X = new_x;
+        MAX_Y = new_y;
+    }
+    
+    return 0;
+}
+
+// Raw mode controller
 int term_to_raw() {
     if (tcgetattr(STDIN_FILENO, &saved) != 0) {
         perror("tcgetattr");
@@ -110,110 +152,27 @@ int term_quit_raw() {
     return 0;
 }
 
-int term_print_esc(const char* esc) {
-    if (term_write(esc, strlen(esc)) != 0)
-        return -1;
-
-    return 0;
-}
-
-int term_set_pos(size_t row, size_t col) {
-    char buffer[16] = {0};
-    int total = sprintf(buffer, "\x1b[%zu;%zuH", row, col);
-
-    if (total < 0)
-        return -1;
-
-    if (term_write(buffer, strlen(buffer)) != 0)
-        return -1;
-
-    X = row;
-    Y = col;
-
-    return 0;
-}
-
+// Navigation
 int term_up() {
-    if (X > 1)
-        if (term_set_pos(X-1, Y) != 0) return -1;
+    if (Y > 1)
+    if (term_set_pos(X, Y-1) != 0) return -1;
     return 0;
 }
 
 int term_down() {
-    if (X < MAX_X - FOOTER_HEIGHT)
-        if (term_set_pos(X+1, Y) != 0) return -1;
+    if (Y < MAX_Y)
+    if (term_set_pos(X, Y+1) != 0) return -1;
     return 0;
 }
 
 int term_left() {
-    if (Y < MAX_Y)
-        if (term_set_pos(X, Y+1) != 0) return -1;
+    if (X < MAX_X)
+    if (term_set_pos(X+1, Y) != 0) return -1;
     return 0;
 }
 
 int term_right() {
-    if (Y > 1)
-        if (term_set_pos(X, Y-1) != 0) return -1;
-    return 0;
-}
-
-int term_save() {
-    return 0;
-}
-
-int term_copy() {
-    return 0;
-}
-
-int term_draw_at(size_t x, size_t y, char* buffer) {
-    term_set_pos(x, y);
-    term_write(buffer, 1);
-
-    return 0;
-}
-
-int term_draw_footer() {
-    if (term_print_esc(BLACK) != 0) return -1;
-    if (term_print_esc(BG_WHITE) != 0) return -1;
-
-    term_set_pos(MAX_X - FOOTER_HEIGHT + 1, 1);
-    char buffer[1] = {' '};
-    for (size_t y = 1; y < MAX_Y; y++) {
-        term_draw_at(MAX_X-FOOTER_HEIGHT+1, y, buffer);
-    }
-    for (size_t y = 1; y < MAX_Y; y++) {
-        term_draw_at(MAX_X-FOOTER_HEIGHT+2, y, buffer);
-    }
-
-    if (term_print_esc(RESET) != 0) return -1;
-
-    return 0;
-}
-
-int term_hide_footer() {
-    term_set_pos(MAX_X - FOOTER_HEIGHT + 1, 1);
-    char buffer[1] = {' '};
-    for (size_t y = 1; y < MAX_Y; y++) {
-        term_draw_at(MAX_X-FOOTER_HEIGHT+1, y, buffer);
-    }
-    for (size_t y = 1; y < MAX_Y; y++) {
-        term_draw_at(MAX_X-FOOTER_HEIGHT+2, y, buffer);
-    }
-
-    return 0;
-}
-
-int term_render() {
-    size_t new_x;
-    size_t new_y;
-    term_update_bounds(&new_x, &new_y);
-
-    if (MAX_X != new_x || MAX_Y != new_y) {
-        term_hide_footer();
-        MAX_X = new_x;
-        MAX_Y = new_y;
-        term_draw_footer();
-    }
-
+    if (X > 1)
+    if (term_set_pos(X-1, Y) != 0) return -1;
     return 0;
 }

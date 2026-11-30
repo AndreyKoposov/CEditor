@@ -35,8 +35,6 @@ int main(void) {
         perror("clear");
         return -1;
     }
-    // Рисуем UI
-    term_draw_footer();
     // Главный цикл
     char buffer[3] = {0};
     while (1) {
