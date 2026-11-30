@@ -5,13 +5,13 @@
 #include <string.h>
 #include <sys/ioctl.h>
 
-#include "term.h"
+#include "terminal.h"
 
-#define FOOTER_HEIGHT 2
+#define FOOTER_HEIGHT 1
 
 
 static struct termios saved;
-static struct termios terminal;
+static struct termios raw_term;
 
 static size_t X = 1, Y = 1;
 static size_t MAX_X = 1, MAX_Y = 1;
@@ -119,18 +119,18 @@ int term_to_raw() {
         perror("tcgetattr");
         return -1;
     }
-    if (tcgetattr(STDIN_FILENO, &terminal) != 0) {
+    if (tcgetattr(STDIN_FILENO, &raw_term) != 0) {
         perror("tcgetattr");
         return -1;
     }
 
-    terminal.c_lflag &= ~(ICANON | ECHO | IEXTEN | ISIG);
-    terminal.c_iflag &= ~(IXON | ICRNL);
-    terminal.c_oflag &= ~OPOST;
-    terminal.c_cc[VMIN] = 1;
-    terminal.c_cc[VTIME] = 0;
+    raw_term.c_lflag &= ~(ICANON | ECHO | IEXTEN | ISIG);
+    raw_term.c_iflag &= ~(IXON | ICRNL);
+    raw_term.c_oflag &= ~OPOST;
+    raw_term.c_cc[VMIN] = 1;
+    raw_term.c_cc[VTIME] = 0;
 
-    if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &terminal) != 0) {
+    if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_term) != 0) {
         perror("tcsetattr");
         return -1;
     }
@@ -160,19 +160,19 @@ int term_up() {
 }
 
 int term_down() {
-    if (Y < MAX_Y)
+    if (Y < MAX_Y - FOOTER_HEIGHT)
     if (term_set_pos(X, Y+1) != 0) return -1;
     return 0;
 }
 
 int term_left() {
-    if (X < MAX_X)
-    if (term_set_pos(X+1, Y) != 0) return -1;
+    if (X > 1)
+    if (term_set_pos(X-1, Y) != 0) return -1;
     return 0;
 }
 
 int term_right() {
-    if (X > 1)
-    if (term_set_pos(X-1, Y) != 0) return -1;
+    if (X < MAX_X)
+    if (term_set_pos(X+1, Y) != 0) return -1;
     return 0;
 }

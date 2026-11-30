@@ -6,17 +6,20 @@
 
 // Segmention fault
 void sigsegv_handler(int signum) {
-    term_quit_raw();
+    if (term_quit_raw() != 0)
+        exit(EXIT_FAILURE);
     exit(signum);
 }
 // Terminate
 void sigterm_handler(int signum) {
-    term_quit_raw();
+    if (term_quit_raw() != 0)
+        exit(EXIT_FAILURE);
     exit(signum);
 }
 // Abort
 void sigabrt_handler(int signum) {
-    term_quit_raw();
+    if (term_quit_raw() != 0)
+        exit(EXIT_FAILURE);
     exit(signum);
 }
 
@@ -38,10 +41,10 @@ int main(void) {
     // Главный цикл
     char buffer[3] = {0};
     while (1) {
-        // Отрисовка кадра
-        term_render();
         // Чтение байтов
-        term_read(buffer);
+        if (term_read(buffer) != 0) continue;
+        // Отрисовка кадра
+        if (term_render() != 0) continue;
         // Escape
         if (buffer[0] == '\x1b') {
             if (buffer[1] != '[')
@@ -55,10 +58,10 @@ int main(void) {
                     term_down();
                     break;
                 case 'C':
-                    term_left();
+                    term_right();
                     break;
                 case 'D':
-                    term_right();
+                    term_left();
                     break;
                 
                 default:
