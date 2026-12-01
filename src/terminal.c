@@ -4,17 +4,20 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <errno.h>
 
 #include "terminal.h"
 
 #define FOOTER_HEIGHT 1
+#define DEFAULT_X 80
+#define DEFAULT_Y 24
 
 
 static struct termios saved;
 static struct termios raw_term;
 
 static size_t X = 1, Y = 1;
-static size_t MAX_X = 1, MAX_Y = 1;
+static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 // I/O
 int term_read(char* buffer) {
@@ -22,11 +25,8 @@ int term_read(char* buffer) {
 
     ssize_t bytes = -1;
     bytes = read(STDIN_FILENO, buffer, 3);
-    if (bytes == -1) {
-        perror("read");
+    if (bytes == -1)
         return -1;
-    }
-    fsync(STDIN_FILENO);
 
     return 0;
 }
@@ -35,10 +35,8 @@ int term_write(const char* buffer, size_t bytes) {
     if (!buffer) return -1;
 
     if (write(STDOUT_FILENO, buffer, bytes) == -1) {
-        perror("write");
         return -1;
     }
-    fsync(STDOUT_FILENO);
 
     return 0;
 }
@@ -57,15 +55,13 @@ int term_update_bounds(size_t* max_x, size_t* max_y) {
     if (!max_x || !max_y) return -1;
 
     struct winsize w;
-    ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != 0) {
+        *max_x = DEFAULT_X;
+        *max_y = DEFAULT_Y;
+    }
     *max_x = w.ws_col;
     *max_y = w.ws_row;
 
-    return 0;
-}
-
-int term_clear() {
-    if (system("clear") != 0) return -1;
     return 0;
 }
 
@@ -99,6 +95,12 @@ int term_print_esc(const char* esc) {
     return 0;
 }
 
+int term_clear() {
+    if (term_print_esc("\x1b[2J\x1b[H") != 0)
+        return -1;
+    return 0;
+}
+
 int term_render() {
     size_t new_x;
     size_t new_y;
@@ -116,11 +118,9 @@ int term_render() {
 // Raw mode controller
 int term_to_raw() {
     if (tcgetattr(STDIN_FILENO, &saved) != 0) {
-        perror("tcgetattr");
         return -1;
     }
     if (tcgetattr(STDIN_FILENO, &raw_term) != 0) {
-        perror("tcgetattr");
         return -1;
     }
 
@@ -131,25 +131,23 @@ int term_to_raw() {
     raw_term.c_cc[VTIME] = 0;
 
     if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_term) != 0) {
-        perror("tcsetattr");
         return -1;
     }
 
     if (term_update_bounds(&MAX_X, &MAX_Y) != 0) {
-        perror("update bounds");
+        return -1;
+    }
+
+    if (term_clear() == -1) {
         return -1;
     }
 
     return 0;
 }
 
-int term_quit_raw() {
+void term_quit_raw() {
     term_clear();
-    if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved) != 0) {
-        perror("tcsetattr");
-        return -1;
-    }
-    return 0;
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved);
 }
 
 // Navigation

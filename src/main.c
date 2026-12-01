@@ -1,41 +1,37 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <signal.h>
+#include <unistd.h>
 
 #include "terminal.h"
 
-// Segmention fault
-void sigsegv_handler(int signum) {
-    if (term_quit_raw() != 0)
-        exit(EXIT_FAILURE);
-    exit(signum);
-}
-// Terminate
-void sigterm_handler(int signum) {
-    if (term_quit_raw() != 0)
-        exit(EXIT_FAILURE);
-    exit(signum);
-}
-// Abort
-void sigabrt_handler(int signum) {
-    if (term_quit_raw() != 0)
-        exit(EXIT_FAILURE);
-    exit(signum);
+#define CTRL_Q 0x11
+#define CTRL_C 0x03
+#define CTRL_S 0x13
+
+
+void sig_handler(int signum) {
+    (void)signum;
+    term_quit_raw();
 }
 
 int main(void) {
-    // Устанавлиаем обработчики сигналов для корректного выхода из raw mode
-    signal(SIGSEGV, sigsegv_handler);
-    signal(SIGTERM, sigterm_handler);
-    signal(SIGABRT, sigabrt_handler);
-    // Переход в raw mode
-    if (term_to_raw() == -1) {
-        perror("create");
+    // Регистрируем atexit
+    if (atexit(term_quit_raw) != 0) 
+        return -1;
+    // Устанавлиаем обработчик сигналов для корректного выхода из raw mode
+    struct sigaction sa = {0};
+    sa.sa_handler = sig_handler;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGSEGV, &sa, NULL) != 0 ||
+        sigaction(SIGABRT, &sa, NULL) != 0 ||
+        sigaction(SIGTERM, &sa, NULL) != 0) {
+        perror("Signal handler setup error");
         return -1;
     }
-    // Очистка терминала
-    if (term_clear() == -1) {
-        perror("clear");
+    // Переход в raw mode
+    if (term_to_raw() == -1) {
+        perror("raw mode");
         return -1;
     }
     // Главный цикл
@@ -70,25 +66,23 @@ int main(void) {
             continue;
         }
         // Quit
-        if (buffer[0] == 0x11) {
-            if (term_quit_raw() != 0)
-                return -1;
-            else
-                return 0;
+        if (buffer[0] == CTRL_Q) {
+            term_quit_raw();
+            return 0;
         }
         // Copy
-        if (buffer[0] == 0x03) {
+        if (buffer[0] == CTRL_C) {
             if (term_copy() != 0)
                 continue;
             continue;
         }
         // Save
-        if (buffer[0] == 0x13) {
+        if (buffer[0] == CTRL_S) {
             if (term_save() != 0)
                 continue;
             continue;
         }
         // Вывод символа в терминал
-        term_write(buffer, 1);
+        // term_write(buffer, 1);
     }
 }

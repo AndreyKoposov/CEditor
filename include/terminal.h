@@ -9,7 +9,7 @@ int term_write(const char* buffer, size_t bytes);
 int term_set_pos(size_t row, size_t col);
 int term_save();
 int term_copy();
-int term_quit_raw();
+void term_quit_raw(void);
 
 int term_up();
 int term_down();
