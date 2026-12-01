@@ -31,10 +31,13 @@ int term_read(char* buffer, ssize_t bytes) {
     ssize_t total = 0;
     do {
         got = read(STDIN_FILENO, buffer+total, bytes-total);
-        if (got == 0) return -1;
+        if (got == 0) 
+            return -1;
         if (got > 0)
             total += got;
-    } while ((got == -1 && errno == EINTR) || total < bytes);
+        if (got == -1 && errno != EINTR)
+            return -1;
+    } while (total < bytes);
 
     return 0;
 }
@@ -46,10 +49,13 @@ int term_write(const char* buffer, ssize_t bytes) {
     ssize_t total = 0;
     do {
         got = write(STDOUT_FILENO, buffer+total, bytes-total);
-        if (got == 0) continue;
+        if (got == 0) 
+            return -1;
         if (got > 0)
             total += got;
-    } while ((got == -1 && errno == EINTR) || total < bytes);
+        if (got == -1 && errno != EINTR)
+            return -1;
+    } while (total < bytes);
 
     return 0;
 }
@@ -151,10 +157,6 @@ int term_to_raw() {
     }
 
     term_update_bounds(&MAX_X, &MAX_Y);
-
-    if (term_clear() == -1) {
-        return -1;
-    }
 
     raw_active = true;
 

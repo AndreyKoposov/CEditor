@@ -26,14 +26,14 @@ int main(void) {
     if (sigaction(SIGSEGV, &sa, NULL) != 0 ||
         sigaction(SIGABRT, &sa, NULL) != 0 ||
         sigaction(SIGTERM, &sa, NULL) != 0) {
-        perror("Signal handler setup error");
         return -1;
     }
     // Переход в raw mode
-    if (term_to_raw() == -1) {
-        perror("raw mode");
+    if (term_to_raw() == -1)
         return -1;
-    }
+    // Очистка консоли
+    if (term_clear() == -1)
+        return -1;
     // Главный цикл
     char buffer[3] = {0};
     while (1) {
