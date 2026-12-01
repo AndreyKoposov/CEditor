@@ -4,6 +4,7 @@ TFLAGS  := -Wall -Wextra -O0 -Wpedantic -Iinclude -Itests -g
 AR 		:= ar
 ARFLAGS := rcs
 VFLAGS 	:= valgrind --leak-check=full --track-origins=yes
+STRUCTS := -I$$HOME/.local/include -I$$HOME/.local/include/cstructsv2 -L$$HOME/.local/lib/cstructsv2 -lcstructs
 
 SRC 	:= src
 TESTS   := tests
@@ -18,10 +19,10 @@ COMMON_SRC := $(filter-out $(APP_MAIN), $(wildcard $(SRC)/*.c))
 .PHONY: app test clean
 
 app: ${COMMON_SRC} ${APP_MAIN}
-	${CC} ${CFLAGS} $^ -o ${BUILD}/${APP}
+	${CC} ${CFLAGS} $^ ${STRUCTS} -o ${BUILD}/${APP}
 
 test: ${COMMON_SRC} ${TESTS}/*.c 
-	${CC} ${TFLAGS} $^ -o ${BUILD}/test
+	${CC} ${TFLAGS} $^ ${STRUCTS} -o ${BUILD}/test
 
 clean:
 	rm -r $(BUILD) ; mkdir -p build

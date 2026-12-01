@@ -6,7 +6,6 @@
 #include <sys/ioctl.h>
 #include <stdbool.h>
 #include <errno.h>
-#include <signal.h>
 
 #include "terminal.h"
 

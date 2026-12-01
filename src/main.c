@@ -1,9 +1,12 @@
+#define _XOPEN_SOURCE 700
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
 
 #include "terminal.h"
+#include "core.h"
 
 #define CTRL_Q 0x11
 #define CTRL_C 0x03
@@ -15,7 +18,17 @@ void sig_handler(int signum) {
     _exit(128 + signum);
 }
 
-int main(void) {
+int main(int argc, char* argv[]) {
+    // Проверка аргументов
+    if (argc != 2) {
+        printf("Usage: ceditor <filename>");
+        return -1;
+    }
+    // Загружаем файл
+    if (core_load(argv[1]) != 0)
+        return -1;
+    printf("\n\n%s\n", get_line(0));
+    return 0;
     // Регистрируем atexit
     if (atexit(term_quit_raw) != 0) 
         return -1;
