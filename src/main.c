@@ -27,8 +27,6 @@ int main(int argc, char* argv[]) {
     // Загружаем файл
     if (core_load(argv[1]) != 0)
         return -1;
-    printf("\n\n%s\n", get_line(0));
-    return 0;
     // Регистрируем atexit
     if (atexit(term_quit_raw) != 0) 
         return -1;
@@ -41,11 +39,11 @@ int main(int argc, char* argv[]) {
         sigaction(SIGTERM, &sa, NULL) != 0) {
         return -1;
     }
-    // Переход в raw mode
-    if (term_to_raw() == -1)
-        return -1;
     // Очистка консоли
     if (term_clear() == -1)
+        return -1;
+    // Переход в raw mode
+    if (term_to_raw() == -1)
         return -1;
     // Главный цикл
     char buffer[3] = {0};

@@ -7,9 +7,13 @@
 #include <stdbool.h>
 #include <errno.h>
 
+#include "cstructsv2/structs/vector.h"
 #include "terminal.h"
+#include "core.h"
 
 #define FOOTER_HEIGHT 1
+#define SIDEBAR_WIDTH 2
+
 #define DEFAULT_X 80
 #define DEFAULT_Y 24
 
@@ -17,7 +21,7 @@
 static struct termios saved;
 static struct termios raw_term;
 
-static size_t X = 1, Y = 1;
+static size_t X = 3, Y = 1;
 static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 static bool raw_active = false;
@@ -69,6 +73,18 @@ int term_copy() {
 }
 
 // Graphics
+int term_draw_line(const char* line, size_t num) {
+    char buffer[5];
+    int total = snprintf(buffer, 5, "%zu", num);
+    term_set_pos(1, num+1);
+    term_write(buffer, total);
+
+    term_set_pos(1 + SIDEBAR_WIDTH, num+1);
+    term_write(line, strlen(line));
+
+    return 0;
+}
+
 int term_update_bounds(size_t* max_x, size_t* max_y) {
     if (!max_x || !max_y) return -1;
 
@@ -156,8 +172,13 @@ int term_to_raw() {
     }
 
     term_update_bounds(&MAX_X, &MAX_Y);
-
     raw_active = true;
+    term_set_pos(X, Y);
+
+    for (int i = 0; i < total_lines(); i++) {
+        char* line = get_line(i);
+        term_draw_line(line, i);
+    }
 
     return 0;
 }
@@ -183,7 +204,7 @@ int term_down() {
 }
 
 int term_left() {
-    if (X > 1)
+    if (X > 1 + SIDEBAR_WIDTH)
     if (term_set_pos(X-1, Y) != 0) return -1;
     return 0;
 }

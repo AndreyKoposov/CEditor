@@ -11,10 +11,12 @@ typedef struct document {
     Vector* lines;
     const char* filename;
     int dirty;
-    int ends_with_newline;
+    int row;
+    int col;
+    int total_lines;
 } Document; 
 
-static Document doc = {NULL, NULL, 0, false};
+Document doc = {NULL, NULL, 0, 0, 0, 0};
 
 int core_load(const char* path) {
     // Открываем файл
@@ -33,7 +35,6 @@ int core_load(const char* path) {
     // Загружаем построчно
     char next = 0;
     char termintaor = '\0';
-    char last = 0;
     int line_counter = 0;
     int char_counter = 0;
     Vector* buffer = vector(sizeof(char), NULL, NULL);
@@ -49,14 +50,16 @@ int core_load(const char* path) {
             vecpush(buffer, &next);
             char_counter++;
         }
-        last = next;
     }
     fclose(f);
     vecdes(buffer);
-
-    doc.ends_with_newline = last == '\n';
+    doc.total_lines = line_counter;
 
     return 0;
+}
+
+int total_lines() {
+    return doc.total_lines;
 }
 
 char* get_line(int l) {

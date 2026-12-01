@@ -10,6 +10,7 @@ int term_set_pos(size_t row, size_t col);
 int term_save();
 int term_copy();
 void term_quit_raw(void);
+int term_draw_line(const char* line, size_t num);
 
 int term_up();
 int term_down();
