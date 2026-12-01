@@ -4,8 +4,8 @@
 
 int term_to_raw();
 int term_clear();
-int term_read(char* buffer);
-int term_write(const char* buffer, size_t bytes);
+int term_read(char* buffer, ssize_t bytes);
+int term_write(const char* buffer, ssize_t bytes);
 int term_set_pos(size_t row, size_t col);
 int term_save();
 int term_copy();

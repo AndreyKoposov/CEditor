@@ -11,8 +11,8 @@
 
 
 void sig_handler(int signum) {
-    (void)signum;
     term_quit_raw();
+    _exit(128 + signum);
 }
 
 int main(void) {
@@ -37,14 +37,19 @@ int main(void) {
     // Главный цикл
     char buffer[3] = {0};
     while (1) {
-        // Чтение байтов
-        if (term_read(buffer) != 0) continue;
+        // Чтение первого байта
+        if (term_read(buffer, 1) != 0) break;
         // Отрисовка кадра
-        if (term_render() != 0) continue;
+        term_render();
         // Escape
         if (buffer[0] == '\x1b') {
+            // Читаем следующие 2 байта
+            if (term_read(buffer+1, 2) != 0) 
+                continue;
+            // Проверяем, является ли это esc последовательностью
             if (buffer[1] != '[')
                 continue;
+            // Обработка esc последовательности
             switch (buffer[2])
             {
                 case 'A':
@@ -68,6 +73,7 @@ int main(void) {
         // Quit
         if (buffer[0] == CTRL_Q) {
             term_quit_raw();
+            term_clear();
             return 0;
         }
         // Copy
@@ -82,7 +88,5 @@ int main(void) {
                 continue;
             continue;
         }
-        // Вывод символа в терминал
-        // term_write(buffer, 1);
     }
 }

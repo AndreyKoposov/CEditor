@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <stdbool.h>
 #include <errno.h>
+#include <signal.h>
 
 #include "terminal.h"
 
@@ -19,24 +21,35 @@ static struct termios raw_term;
 static size_t X = 1, Y = 1;
 static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
-// I/O
-int term_read(char* buffer) {
-    if (!buffer) return -1;
+static bool raw_active = false;
 
-    ssize_t bytes = -1;
-    bytes = read(STDIN_FILENO, buffer, 3);
-    if (bytes == -1)
-        return -1;
+// I/O
+int term_read(char* buffer, ssize_t bytes) {
+    if (!buffer || bytes == 0) return -1;
+
+    ssize_t got = -1;
+    ssize_t total = 0;
+    do {
+        got = read(STDIN_FILENO, buffer+total, bytes-total);
+        if (got == 0) return -1;
+        if (got > 0)
+            total += got;
+    } while ((got == -1 && errno == EINTR) || total < bytes);
 
     return 0;
 }
 
-int term_write(const char* buffer, size_t bytes) {
-    if (!buffer) return -1;
+int term_write(const char* buffer, ssize_t bytes) {
+    if (!buffer || bytes == 0) return -1;
 
-    if (write(STDOUT_FILENO, buffer, bytes) == -1) {
-        return -1;
-    }
+    ssize_t got = -1;
+    ssize_t total = 0;
+    do {
+        got = write(STDOUT_FILENO, buffer+total, bytes-total);
+        if (got == 0) continue;
+        if (got > 0)
+            total += got;
+    } while ((got == -1 && errno == EINTR) || total < bytes);
 
     return 0;
 }
@@ -55,9 +68,10 @@ int term_update_bounds(size_t* max_x, size_t* max_y) {
     if (!max_x || !max_y) return -1;
 
     struct winsize w;
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != 0) {
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) != 0 || w.ws_col == 0 || w.ws_row == 0) {
         *max_x = DEFAULT_X;
         *max_y = DEFAULT_Y;
+        return 0;
     }
     *max_x = w.ws_col;
     *max_y = w.ws_row;
@@ -67,13 +81,13 @@ int term_update_bounds(size_t* max_x, size_t* max_y) {
 
 int term_set_pos(size_t col, size_t row) {
     char buffer[16] = {0};
-    int total = sprintf(buffer, "\x1b[%zu;%zuH", row, col);
-    
+    int total = snprintf(buffer, 16, "\x1b[%zu;%zuH", row, col);
+
     if (total < 0)
-    return -1;
+        return -1;
     
     if (term_write(buffer, strlen(buffer)) != 0)
-    return -1;
+        return -1;
     
     X = col;
     Y = row;
@@ -104,8 +118,8 @@ int term_clear() {
 int term_render() {
     size_t new_x;
     size_t new_y;
-    term_update_bounds(&new_x, &new_y);
 
+    term_update_bounds(&new_x, &new_y);
     
     if (MAX_X != new_x || MAX_Y != new_y) {
         MAX_X = new_x;
@@ -117,6 +131,8 @@ int term_render() {
 
 // Raw mode controller
 int term_to_raw() {
+    if (raw_active) return 0;
+
     if (tcgetattr(STDIN_FILENO, &saved) != 0) {
         return -1;
     }
@@ -134,20 +150,22 @@ int term_to_raw() {
         return -1;
     }
 
-    if (term_update_bounds(&MAX_X, &MAX_Y) != 0) {
-        return -1;
-    }
+    term_update_bounds(&MAX_X, &MAX_Y);
 
     if (term_clear() == -1) {
         return -1;
     }
 
+    raw_active = true;
+
     return 0;
 }
 
 void term_quit_raw() {
-    term_clear();
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved);
+    if (raw_active) {
+        tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved);
+        raw_active = false;
+    }
 }
 
 // Navigation
