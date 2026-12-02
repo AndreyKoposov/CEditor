@@ -21,7 +21,7 @@ Coords core_move_left();
 Coords core_move_up();
 Coords core_move_down();
 
-int core_get_pos(size_t* row, size_t* col);
+Coords core_get_pos();
 
 char* get_line(int l);
 int total_lines();

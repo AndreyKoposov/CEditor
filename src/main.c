@@ -27,6 +27,18 @@ int term_draw_line(const char* line, size_t num) {
     return 0;
 }
 
+int render() {
+    Coords coords = core_get_pos();
+    term_clear();
+    // Временное решение отрисовки
+    for (int i = 0; i < total_lines(); i++) {
+        char* line = get_line(i);
+        term_draw_line(line, i);
+    }
+    term_set_pos_with_offset(coords.col, coords.row);
+    return 0;
+}
+
 void sig_handler(int signum) {
     term_quit_raw();
     _exit(128 + signum);
@@ -59,11 +71,7 @@ int main(int argc, char* argv[]) {
     if (term_to_raw() == -1)
         return -1;
 
-    // Временное решение отрисовки
-    for (int i = 0; i < total_lines(); i++) {
-        char* line = get_line(i);
-        term_draw_line(line, i);
-    }
+    render();
 
     // Главный цикл
     char buffer[3] = {0};
@@ -123,13 +131,16 @@ int main(int argc, char* argv[]) {
         // Backspace
         else if (buffer[0] == 0x7F || buffer[0] == 0x08) {
             core_backspace();
+            render();
         }
         // Enter
         else if (buffer[0] == 0x0D || buffer[0] == 0x0A) {
             core_insert_newline();
+            render();
         }
         else {
             core_insert_char(buffer[0]);
+            render();
         }
     }
 }

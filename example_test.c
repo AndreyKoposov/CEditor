@@ -19,8 +19,6 @@ int main() {
 
     int* sorted = bubble_sort(arr, 10);
 
-    for (int i = 0; i < 10; i++) {
-        printf("%d, ", sorted[i]);
-    }
+    for (int i = 0; i < 10; i++) {dfdf
     printf("\n");
 }

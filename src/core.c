@@ -24,11 +24,9 @@ Vector* _get_current_line() {
     return line;
 }
 
-int core_get_pos(size_t* row, size_t* col) {
-    *row = doc.row;
-    *col = doc.col;
-    
-    return 0;
+Coords core_get_pos() {
+    Coords coords = {doc.col, doc.row};
+    return coords;
 }
 
 // Navigation
@@ -212,7 +210,8 @@ int core_insert_newline() {
     veceraser(line, doc.col, vecsize(line)-1);
     // Добавляем новую строку
     vecinsert(doc.lines, doc.row+1, &newline);
-    core_move_down();
+    doc.col = 0;
+    doc.row += 1;
 
     return 0;
 }
