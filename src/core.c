@@ -155,7 +155,8 @@ int core_save() {
             char* next = vecat(*line, j);
             putc(*next, f);
         }
-        putc('\n', f);
+        if (i < vecsize(doc.lines)-1)
+            putc('\n', f);
     }
     // Закрываем файл
     if (fclose(f) != 0) return -1;
@@ -177,7 +178,7 @@ int core_insert_newline() {
     veceraser(line, doc.col, vecsize(line)-1);
     // Добавляем новую строку
     vecinsert(doc.lines, doc.row+1, &newline);
-    core_move_right();
+    core_move_down();
 
     return 0;
 }
@@ -196,9 +197,9 @@ int core_insert_char(char c) {
 
 int core_backspace() {
     Vector* line = _get_current_line();
-    Vector* prev_line = *(Vector**)vecat(doc.lines, doc.col-1);
+    Vector* prev_line = *(Vector**)vecat(doc.lines, doc.row-1);
 
-    if (doc.col == 0 && doc.row > 0) {
+    if (doc.col-SIDEBAR_WIDTH == 0 && doc.row > 0) {
         // Удаляем терминатор
         vecpop(prev_line, NULL);
         // Переносим символы из текущей строки в предыдущую
@@ -212,7 +213,7 @@ int core_backspace() {
         vecerase(doc.lines, doc.row);
     }
     else
-        vecerase(line, doc.col);
+        vecerase(line, doc.col-1-SIDEBAR_WIDTH);
 
     core_move_left();
 
