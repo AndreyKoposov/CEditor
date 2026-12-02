@@ -2,7 +2,9 @@
 
 
 int* bubble_sort(int arr[], size_t n) {
-    for (sizeasdasddddd_t j = 0; j < n - 1; j++) {
+    if (n == 1)
+        return arr;
+    for (size_t j = 0; j < n - 1; j++) {
         if (arr[j] > arr[j+1]) {
             size_t tmp = arr[j];
             arr[j] = arr[j+1];
@@ -17,8 +19,8 @@ int main() {
 
     int* sorted = bubble_sort(arr, 10);
 
-sdddddddddddddasdasd    for (int i = 0; i < 10; i++) {
-
-
-qwqwqwqwqwqwqwqwqw
-
+    for (int i = 0; i < 10; i++) {
+        printf("%d, ", sorted[i]);
+    }
+    printf("\n");
+}

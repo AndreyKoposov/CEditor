@@ -18,10 +18,10 @@
 int term_draw_line(const char* line, size_t num) {
     char buffer[5];
     int total = snprintf(buffer, 5, "%zu", num);
-    term_set_pos(1, num+1);
+    term_set_pos(0, num);
     term_write(buffer, total);
 
-    term_set_pos(1 + 4, num+1);
+    term_set_pos_with_offset(0, num);
     term_write(line, strlen(line));
 
     return 0;
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
         // Чтение первого байта
         if (term_read(buffer, 1) != 0) break;
         // Отрисовка кадра
-        term_render();
+        // TODO
         // Escape
         if (buffer[0] == '\x1b') {
             // Читаем следующие 2 байта
@@ -81,28 +81,24 @@ int main(int argc, char* argv[]) {
             if (buffer[1] != '[')
                 continue;
             // Обработка esc последовательности
-            size_t row, col;
+            Coords coords;
             switch (buffer[2])
             {
                 case 'A':
-                    core_move_up();
-                    core_get_pos(&row, &col);
-                    term_set_pos(col+1, row+1);
+                    coords = core_move_up();
+                    term_set_pos_with_offset(coords.col, coords.row);
                     break;
                 case 'B':
-                    core_move_down();
-                    core_get_pos(&row, &col);
-                    term_set_pos(col+1, row+1);
+                    coords = core_move_down();
+                    term_set_pos_with_offset(coords.col, coords.row);
                     break;
                 case 'C':
-                    core_move_right();
-                    core_get_pos(&row, &col);
-                    term_set_pos(col+1, row+1);
+                    coords = core_move_right();
+                    term_set_pos_with_offset(coords.col, coords.row);
                     break;
                 case 'D':
-                    core_move_left();
-                    core_get_pos(&row, &col);
-                    term_set_pos(col+1, row+1);
+                    coords = core_move_left();
+                    term_set_pos_with_offset(coords.col, coords.row);
                     break;
                 
                 default:
@@ -111,61 +107,29 @@ int main(int argc, char* argv[]) {
             continue;
         }
         // Quit
-        if (buffer[0] == CTRL_Q) {
+        else if (buffer[0] == CTRL_Q) {
             term_quit_raw();
             term_clear();
             return 0;
         }
         // Copy
-        if (buffer[0] == CTRL_C) {
-            if (term_copy() != 0)
-                continue;
-            continue;
+        else if (buffer[0] == CTRL_C) {
+            // TODO
         }
         // Save
-        if (buffer[0] == CTRL_S) {
-            if (core_save() != 0)
-                continue;
-            continue;
+        else if (buffer[0] == CTRL_S) {
+            core_save();
         }
         // Backspace
-        if (buffer[0] == 0x7F || buffer[0] == 0x08) {
-            size_t row, col;
+        else if (buffer[0] == 0x7F || buffer[0] == 0x08) {
             core_backspace();
-            core_get_pos(&row, &col);
-            term_clear();
-            // Временное решение отрисовки
-            for (int i = 0; i < total_lines(); i++) {
-                char* line = get_line(i);
-                term_draw_line(line, i);
-            }
-            term_set_pos(col+1, row+1);
-            continue;
         }
         // Enter
-        if (buffer[0] == 0x0D || buffer[0] == 0x0A) {
+        else if (buffer[0] == 0x0D || buffer[0] == 0x0A) {
             core_insert_newline();
-            size_t row, col;
-            core_backspace();
-            core_get_pos(&row, &col);
-            // Временное решение отрисовки
-            for (int i = 0; i < total_lines(); i++) {
-                char* line = get_line(i);
-                term_draw_line(line, i);
-            }
-            term_set_pos(col+1, row+1);
-            continue;
         }
-
-        size_t row, col;
-        core_insert_char(buffer[0]);
-        core_get_pos(&row, &col);
-        //term_clear();
-        // Временное решение отрисовки
-        for (int i = 0; i < total_lines(); i++) {
-            char* line = get_line(i);
-            term_draw_line(line, i);
+        else {
+            core_insert_char(buffer[0]);
         }
-        term_set_pos(col+1, row+1);
     }
 }

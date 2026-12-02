@@ -4,6 +4,11 @@
 
 typedef struct document Document;
 
+typedef struct coords {
+    size_t col;
+    size_t row;
+} Coords;
+
 int core_load(const char* path);
 int core_save();
 
@@ -11,10 +16,10 @@ int core_insert_newline();
 int core_insert_char(char c);
 int core_backspace();
 
-int core_move_right();
-int core_move_left();
-int core_move_up();
-int core_move_down();
+Coords core_move_right();
+Coords core_move_left();
+Coords core_move_up();
+Coords core_move_down();
 
 int core_get_pos(size_t* row, size_t* col);
 

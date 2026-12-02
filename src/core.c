@@ -6,9 +6,6 @@
 
 #define MAX_FILE_SIZE 1024*1024
 
-#define FOOTER_HEIGHT 1
-#define SIDEBAR_WIDTH 4
-
 
 typedef struct document {
     Vector* lines;
@@ -35,63 +32,99 @@ int core_get_pos(size_t* row, size_t* col) {
 }
 
 // Navigation
-int core_move_up() {
+Coords core_move_up() {
+    Coords coords = {doc.col, doc.row};
+
+    // Если строка первая, то ничего не делаем
     if (doc.row == 0) 
-        return 0;
+        return coords;
     
+    // Получаем предыдущую строку
     Vector** prev_line = vecat(doc.lines, doc.row-1);
-    if (doc.col-SIDEBAR_WIDTH > vecsize(*prev_line)) {
-        doc.col = vecsize(*prev_line)-1+SIDEBAR_WIDTH;
+
+    // Если текущая позиция в строке больше чем длина предыдущей строки, то переходим в конец строки
+    if (doc.col > vecsize(*prev_line)) {
+        doc.col = vecsize(*prev_line)-1;
     }
 
+    // Подинмаемся на строку вверх
     doc.row--;
 
-    return 0;
+    coords.col = doc.col;
+    coords.row = doc.row;
+
+    return coords;
 }
 
-int core_move_down() {
-    if (doc.row == vecsize(doc.lines)-1) 
-        return 0;
+Coords core_move_down() {
+    Coords coords = {doc.col, doc.row};
 
+    // Если строка последняя, то ничего не делаем
+    if (doc.row == vecsize(doc.lines)-1) 
+        return coords;
+
+    // Получаем следующую строку
     Vector** next_line = vecat(doc.lines, doc.row+1);
-    if (doc.col-SIDEBAR_WIDTH > vecsize(*next_line)) {
-        doc.col = vecsize(*next_line)-1+SIDEBAR_WIDTH;
+
+    // Если текущая позиция дальше размера следующей строки, то переходим в её конец
+    if (doc.col > vecsize(*next_line)) {
+        doc.col = vecsize(*next_line)-1;
     }
 
+    // Опускаемся на нижнюю строку
     doc.row++;
 
-    return 0;
+    coords.col = doc.col;
+    coords.row = doc.row;
+
+    return coords;
 }
 
-int core_move_right() {
+Coords core_move_right() {
+    Coords coords = {doc.col, doc.row};
+
+    // Получаем текущю строку
     Vector* line = _get_current_line();
-    if (doc.row < vecsize(doc.lines)-1 && doc.col >= vecsize(line)-1+SIDEBAR_WIDTH) {
-        doc.col = SIDEBAR_WIDTH;
-        doc.row++;
-    }
-    else if (doc.col < vecsize(line)-1+SIDEBAR_WIDTH) {
-        doc.col++;
-    }
 
-    return 0;
+    // Если мы в конце строки (не считая '\0'), то переходим на новую строку, если она есть, иначе двигаемся вправо
+    if (doc.col >= vecsize(line)-1) {
+        if (doc.row < vecsize(doc.lines)-1) {
+            doc.col = 0;
+            doc.row++;
+        }
+    }
+    else
+        doc.col++;
+
+    coords.col = doc.col;
+    coords.row = doc.row;
+
+    return coords;
 }
 
-int core_move_left() {
+Coords core_move_left() {
+    Coords coords = {doc.col, doc.row};
+
+    // Получаем предыдущую строку
     Vector** prev_line = vecat(doc.lines, doc.row-1);
 
-    if (doc.col <= SIDEBAR_WIDTH) {
-        if (doc.row == 0) 
-            return 0;
-        doc.col = vecsize(*prev_line)-1+SIDEBAR_WIDTH;
-        doc.row--;
+    // Если мы в начале строки (не считая '\0'), то переходим на конец предыдущей строки, если она есть, иначе двигаемся влево
+    if (doc.col == 0) {
+        if (doc.row > 0) {
+            doc.col = vecsize(*prev_line)-1;
+            doc.row--;
+        }
     }
-    else {
+    else
         doc.col--;
-    }
 
-    return 0;
+    coords.col = doc.col;
+    coords.row = doc.row;
+
+    return coords;
 }
 
+// I/O
 int core_load(const char* path) {
     // Открываем файл
     FILE *f = fopen(path, "rb");
@@ -135,7 +168,7 @@ int core_load(const char* path) {
     doc.lines = lines;
     doc.filename = path;
     doc.row = vecsize(doc.lines) - 1;
-    doc.col = SIDEBAR_WIDTH;
+    doc.col = 0;
 
     return 0;
 }
@@ -165,6 +198,7 @@ int core_save() {
     return 0;
 }
 
+// Mutations
 int core_insert_newline() {
     Vector* line = _get_current_line();
     Vector* newline = vector(sizeof(char), NULL, NULL);
@@ -188,7 +222,7 @@ int core_insert_char(char c) {
         core_insert_newline();
     else {
         Vector* line = _get_current_line();
-        vecinsert(line, doc.col-SIDEBAR_WIDTH, &c);
+        vecinsert(line, doc.col, &c);
         core_move_right();
     }
 
@@ -199,7 +233,7 @@ int core_backspace() {
     Vector* line = _get_current_line();
     Vector* prev_line = *(Vector**)vecat(doc.lines, doc.row-1);
 
-    if (doc.col-SIDEBAR_WIDTH == 0 && doc.row > 0) {
+    if (doc.col == 0 && doc.row > 0) {
         // Удаляем терминатор
         vecpop(prev_line, NULL);
         // Переносим символы из текущей строки в предыдущую
@@ -213,7 +247,7 @@ int core_backspace() {
         vecerase(doc.lines, doc.row);
     }
     else
-        vecerase(line, doc.col-1-SIDEBAR_WIDTH);
+        vecerase(line, doc.col-1);
 
     core_move_left();
 

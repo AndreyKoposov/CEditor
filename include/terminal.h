@@ -7,10 +7,7 @@ int term_clear();
 int term_read(char* buffer, ssize_t bytes);
 int term_write(const char* buffer, ssize_t bytes);
 int term_set_pos(size_t col, size_t row);
-int term_save();
-int term_copy();
+int term_set_pos_with_offset(size_t col, size_t row);
 void term_quit_raw(void);
-
-int term_render();
 
 #endif
