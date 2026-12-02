@@ -10,9 +10,6 @@
 #include "cstructsv2/structs/vector.h"
 #include "terminal.h"
 
-#define FOOTER_HEIGHT 1
-#define SIDEBAR_WIDTH 4
-
 #define DEFAULT_X 80
 #define DEFAULT_Y 24
 
@@ -20,7 +17,7 @@
 static struct termios saved;
 static struct termios raw_term;
 
-static size_t X = SIDEBAR_WIDTH+1, Y = 1;
+static size_t X = 1, Y = 1;
 static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 static bool raw_active = false;

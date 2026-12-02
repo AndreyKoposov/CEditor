@@ -6,6 +6,9 @@
 
 #define MAX_FILE_SIZE 1024*1024
 
+#define FOOTER_HEIGHT 1
+#define SIDEBAR_WIDTH 4
+
 
 typedef struct document {
     Vector* lines;
@@ -35,32 +38,35 @@ int core_get_pos(size_t* row, size_t* col) {
 int core_move_up() {
     if (doc.row == 0) 
         return 0;
+    
+    Vector** prev_line = vecat(doc.lines, doc.row-1);
+    if (doc.col-SIDEBAR_WIDTH > vecsize(*prev_line)) {
+        doc.col = vecsize(*prev_line)-1+SIDEBAR_WIDTH;
+    }
 
     doc.row--;
-
-    Vector* current_line = _get_current_line();
-    if (doc.col+4 > vecsize(current_line)) {
-        doc.col = vecsize(current_line)-1+4;
-    }
 
     return 0;
 }
 
 int core_move_down() {
-    doc.row++;
+    if (doc.row == vecsize(doc.lines)-1) 
+        return 0;
 
-    Vector* current_line = _get_current_line();
-    if (doc.col > vecsize(current_line)) {
-        doc.col = vecsize(current_line)-1+4;
+    Vector** next_line = vecat(doc.lines, doc.row+1);
+    if (doc.col-SIDEBAR_WIDTH > vecsize(*next_line)) {
+        doc.col = vecsize(*next_line)-1+SIDEBAR_WIDTH;
     }
+
+    doc.row++;
 
     return 0;
 }
 
 int core_move_right() {
     Vector* line = _get_current_line();
-    if (doc.col >= vecsize(line)-1+4) {
-        doc.col = 4;
+    if (doc.col >= vecsize(line)-1+SIDEBAR_WIDTH) {
+        doc.col = SIDEBAR_WIDTH;
         doc.row++;
     }
     else {
@@ -72,8 +78,11 @@ int core_move_right() {
 
 int core_move_left() {
     Vector** prev_line = vecat(doc.lines, doc.row-1);
-    if (doc.col <= 0 + 4) {
-        doc.col = vecsize(*prev_line)-1+4;
+
+    if (doc.col <= SIDEBAR_WIDTH) {
+        if (doc.row == 0) 
+            return 0;
+        doc.col = vecsize(*prev_line)-1+SIDEBAR_WIDTH;
         doc.row--;
     }
     else {
