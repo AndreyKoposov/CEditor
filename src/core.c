@@ -65,11 +65,11 @@ int core_move_down() {
 
 int core_move_right() {
     Vector* line = _get_current_line();
-    if (doc.col >= vecsize(line)-1+SIDEBAR_WIDTH) {
+    if (doc.row < vecsize(doc.lines)-1 && doc.col >= vecsize(line)-1+SIDEBAR_WIDTH) {
         doc.col = SIDEBAR_WIDTH;
         doc.row++;
     }
-    else {
+    else if (doc.col < vecsize(line)-1+SIDEBAR_WIDTH) {
         doc.col++;
     }
 
@@ -135,7 +135,7 @@ int core_load(const char* path) {
     doc.lines = lines;
     doc.filename = path;
     doc.row = vecsize(doc.lines) - 1;
-    doc.col = 0;
+    doc.col = SIDEBAR_WIDTH;
 
     return 0;
 }
