@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
+#include <string.h>
 
 #include "terminal.h"
 #include "core.h"
@@ -11,7 +12,20 @@
 #define CTRL_Q 0x11
 #define CTRL_C 0x03
 #define CTRL_S 0x13
+#define ENTER  '\n'
 
+
+int term_draw_line(const char* line, size_t num) {
+    char buffer[5];
+    int total = snprintf(buffer, 5, "%zu", num);
+    term_set_pos(1, num+1);
+    term_write(buffer, total);
+
+    term_set_pos(1 + 4, num+1);
+    term_write(line, strlen(line));
+
+    return 0;
+}
 
 void sig_handler(int signum) {
     term_quit_raw();
@@ -25,8 +39,7 @@ int main(int argc, char* argv[]) {
         return -1;
     }
     // Загружаем файл
-    if (core_load(argv[1]) != 0)
-        return -1;
+    if (core_load(argv[1]) != 0) return -1;
     // Регистрируем atexit
     if (atexit(term_quit_raw) != 0) 
         return -1;
@@ -45,6 +58,13 @@ int main(int argc, char* argv[]) {
     // Переход в raw mode
     if (term_to_raw() == -1)
         return -1;
+
+    // Временное решение отрисовки
+    for (int i = 0; i < total_lines(); i++) {
+        char* line = get_line(i);
+        term_draw_line(line, i);
+    }
+
     // Главный цикл
     char buffer[3] = {0};
     while (1) {
@@ -61,19 +81,28 @@ int main(int argc, char* argv[]) {
             if (buffer[1] != '[')
                 continue;
             // Обработка esc последовательности
+            size_t row, col;
             switch (buffer[2])
             {
                 case 'A':
-                    term_up();
+                    core_move_up();
+                    core_get_pos(&row, &col);
+                    term_set_pos(col+1, row+1);
                     break;
                 case 'B':
-                    term_down();
+                    core_move_down();
+                    core_get_pos(&row, &col);
+                    term_set_pos(col+1, row+1);
                     break;
                 case 'C':
-                    term_right();
+                    core_move_right();
+                    core_get_pos(&row, &col);
+                    term_set_pos(col+1, row+1);
                     break;
                 case 'D':
-                    term_left();
+                    core_move_left();
+                    core_get_pos(&row, &col);
+                    term_set_pos(col+1, row+1);
                     break;
                 
                 default:
@@ -98,6 +127,10 @@ int main(int argc, char* argv[]) {
             if (term_save() != 0)
                 continue;
             continue;
+        }
+        // Enter
+        if (buffer[0] == ENTER) {
+
         }
     }
 }
