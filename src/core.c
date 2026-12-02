@@ -187,7 +187,7 @@ int core_insert_char(char c) {
         core_insert_newline();
     else {
         Vector* line = _get_current_line();
-        vecinsert(line, doc.col, &c);
+        vecinsert(line, doc.col-SIDEBAR_WIDTH, &c);
         core_move_right();
     }
 
@@ -201,7 +201,7 @@ int core_backspace() {
     if (doc.col == 0 && doc.row > 0) {
         // Удаляем терминатор
         vecpop(prev_line, NULL);
-        // Переносим символы из текущей строки ы предыдущую
+        // Переносим символы из текущей строки в предыдущую
         for (size_t i = 0; i < vecsize(line); i++) {
             char* c = vecat(line, i);
             vecpush(prev_line, c);

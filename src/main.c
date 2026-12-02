@@ -130,7 +130,18 @@ int main(int argc, char* argv[]) {
         }
         // Enter
         if (buffer[0] == ENTER) {
-
+            continue;
         }
+
+        size_t row, col;
+        core_insert_char(buffer[0]);
+        core_get_pos(&row, &col);
+        //term_clear();
+        // Временное решение отрисовки
+        for (int i = 0; i < total_lines(); i++) {
+            char* line = get_line(i);
+            term_draw_line(line, i);
+        }
+        term_set_pos(col+1, row+1);
     }
 }
