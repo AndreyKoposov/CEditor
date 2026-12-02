@@ -213,6 +213,8 @@ int core_insert_newline() {
     doc.col = 0;
     doc.row += 1;
 
+    doc.dirty = 1;
+
     return 0;
 }
 
@@ -225,16 +227,24 @@ int core_insert_char(char c) {
         core_move_right();
     }
 
+    doc.dirty = 1;
+
     return 0;
 }
 
 int core_backspace() {
+    // Если это первая строка, то ничего не делаем
+    if (doc.row == 0)
+        return 0;
+
     Vector* line = _get_current_line();
     Vector* prev_line = *(Vector**)vecat(doc.lines, doc.row-1);
 
     if (doc.col == 0 && doc.row > 0) {
         // Удаляем терминатор
         vecpop(prev_line, NULL);
+        // Сохраняем позицию вставки
+        size_t pos = vecsize(prev_line);
         // Переносим символы из текущей строки в предыдущую
         for (size_t i = 0; i < vecsize(line); i++) {
             char* c = vecat(line, i);
@@ -244,11 +254,15 @@ int core_backspace() {
         vecdes(line);
         // Удаляем строку из документа
         vecerase(doc.lines, doc.row);
+        doc.row--;
+        doc.col = pos;
     }
-    else
+    else {
         vecerase(line, doc.col-1);
+        core_move_left();
+    }
 
-    core_move_left();
+    doc.dirty = 1;
 
     return 0;
 }

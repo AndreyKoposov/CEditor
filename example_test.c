@@ -1,11 +1,12 @@
 #include <stdio.h>
 
 
-int* bubble_sort(int arr[], size_t n) {
+double * bubble_sort(int arr[], size_t n) {
     if (n == 1)
         return arr;
     for (size_t j = 0; j < n - 1; j++) {
         if (arr[j] > arr[j+1]) {
+            // Comment
             size_t tmp = arr[j];
             arr[j] = arr[j+1];
             arr[j+1] = tmp;
