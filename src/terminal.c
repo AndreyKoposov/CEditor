@@ -89,8 +89,8 @@ int term_set_pos(size_t col, size_t row) {
     if (term_write(buffer, strlen(buffer)) != 0)
         return -1;
     
-    X = col <= MAX_X ? col : MAX_X;
-    Y = row <= MAX_Y ? row : MAX_Y;
+    X = col < MAX_X ? col : MAX_X;
+    Y = row < MAX_Y ? row : MAX_Y;
     
     return 0;
 }

@@ -9,5 +9,6 @@ int term_write(const char* buffer, ssize_t bytes);
 int term_set_pos(size_t col, size_t row);
 int term_set_pos_with_offset(size_t col, size_t row);
 void term_quit_raw(void);
+int term_print_esc(const char* esc) ;
 
 #endif

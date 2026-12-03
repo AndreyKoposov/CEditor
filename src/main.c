@@ -19,10 +19,15 @@ int term_draw_line(const char* line, size_t num) {
     char buffer[5];
     int total = snprintf(buffer, 5, "%zu", num);
     term_set_pos(0, num);
+
+    term_print_esc("\x1b[90;40m");
     term_write(buffer, total);
+    term_print_esc("\x1b[0m");
 
     term_set_pos_with_offset(0, num);
     term_write(line, strlen(line));
+
+    term_print_esc("\x1b[K");
 
     return 0;
 }
@@ -54,11 +59,11 @@ int main(int argc, char* argv[]) {
         printf("Usage: ceditor <filename>");
         return -1;
     }
-    // Загружаем файл
-    if (core_load(argv[1]) != 0) return -1;
     // Регистрируем atexit
     if (atexit(atexit_handler) != 0) 
         return -1;
+    // Загружаем файл
+    if (core_load(argv[1]) != 0) return -1;
     // Устанавлиаем обработчик сигналов для корректного выхода из raw mode
     struct sigaction sa = {0};
     sa.sa_handler = sig_handler;

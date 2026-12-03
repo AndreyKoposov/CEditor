@@ -212,7 +212,7 @@ int core_insert_newline() {
         char* c = vecat(line, i);
         vecpush(newline, c);
     }
-    // Удаляем скопированные элемнта из текущей строки
+    // Удаляем скопированные элементы из текущей строки
     veceraser(line, doc.col, vecsize(line)-1);
     // Добавляем новую строку
     vecinsert(doc.lines, doc.row+1, &newline);
