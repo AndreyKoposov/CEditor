@@ -29,7 +29,6 @@ int term_draw_line(const char* line, size_t num) {
 
 int render() {
     Coords coords = core_get_pos();
-    term_clear();
     // Временное решение отрисовки
     for (int i = 0; i < total_lines(); i++) {
         char* line = get_line(i);
@@ -131,13 +130,24 @@ int main(int argc, char* argv[]) {
         // Backspace
         else if (buffer[0] == 0x7F || buffer[0] == 0x08) {
             core_backspace();
+            term_clear();
             render();
         }
         // Enter
         else if (buffer[0] == 0x0D || buffer[0] == 0x0A) {
             core_insert_newline();
+            term_clear();
             render();
         }
+        // TAB
+        else if (buffer[0] == 0x09) {
+            core_insert_char(' ');
+            core_insert_char(' ');
+            core_insert_char(' ');
+            core_insert_char(' ');
+            render();
+        }
+        // Default character
         else {
             core_insert_char(buffer[0]);
             render();

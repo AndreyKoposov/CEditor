@@ -41,7 +41,7 @@ Coords core_move_up() {
     Vector** prev_line = vecat(doc.lines, doc.row-1);
 
     // Если текущая позиция в строке больше чем длина предыдущей строки, то переходим в конец строки
-    if (doc.col > vecsize(*prev_line)) {
+    if (doc.col > vecsize(*prev_line)-1) {
         doc.col = vecsize(*prev_line)-1;
     }
 
@@ -65,7 +65,7 @@ Coords core_move_down() {
     Vector** next_line = vecat(doc.lines, doc.row+1);
 
     // Если текущая позиция дальше размера следующей строки, то переходим в её конец
-    if (doc.col > vecsize(*next_line)) {
+    if (doc.col > vecsize(*next_line)-1) {
         doc.col = vecsize(*next_line)-1;
     }
 
@@ -103,12 +103,12 @@ Coords core_move_right() {
 Coords core_move_left() {
     Coords coords = {doc.col, doc.row};
 
-    // Получаем предыдущую строку
-    Vector** prev_line = vecat(doc.lines, doc.row-1);
-
-    // Если мы в начале строки (не считая '\0'), то переходим на конец предыдущей строки, если она есть, иначе двигаемся влево
+    // Если мы в начале строки, то переходим на конец предыдущей строки, если она есть, иначе двигаемся влево
     if (doc.col == 0) {
         if (doc.row > 0) {
+            // Получаем предыдущую строку
+            Vector** prev_line = vecat(doc.lines, doc.row-1);
+
             doc.col = vecsize(*prev_line)-1;
             doc.row--;
         }
@@ -134,8 +134,10 @@ int core_load(const char* path) {
     fseek(f, 0, SEEK_END);
     long fsize = ftell(f);
     fseek(f, 0, SEEK_SET);
-    if (fsize > MAX_FILE_SIZE)
+    if (fsize > MAX_FILE_SIZE) {
+        fclose(f);
         return -1;
+    }
     // Создаем список строк
     Vector* lines = vector(sizeof(Vector*), NULL, NULL);
     // Загружаем построчно
@@ -172,6 +174,8 @@ int core_load(const char* path) {
 }
 
 int core_save() {
+    // Проверяем имя файла
+    if (!doc.filename) return -1;
     // Открываем файл
     FILE *f = fopen(doc.filename, "w");
     if (!f) {
@@ -224,7 +228,7 @@ int core_insert_char(char c) {
     else {
         Vector* line = _get_current_line();
         vecinsert(line, doc.col, &c);
-        core_move_right();
+        doc.col++;
     }
 
     doc.dirty = 1;
@@ -233,14 +237,11 @@ int core_insert_char(char c) {
 }
 
 int core_backspace() {
-    // Если это первая строка, то ничего не делаем
-    if (doc.row == 0)
-        return 0;
-
     Vector* line = _get_current_line();
-    Vector* prev_line = *(Vector**)vecat(doc.lines, doc.row-1);
 
     if (doc.col == 0 && doc.row > 0) {
+        // Получаем предыдущую строку
+        Vector* prev_line = *(Vector**)vecat(doc.lines, doc.row-1);
         // Удаляем терминатор
         vecpop(prev_line, NULL);
         // Сохраняем позицию вставки
@@ -254,12 +255,15 @@ int core_backspace() {
         vecdes(line);
         // Удаляем строку из документа
         vecerase(doc.lines, doc.row);
+        // Переходим в позицию склейки строк
         doc.row--;
         doc.col = pos;
     }
     else {
-        vecerase(line, doc.col-1);
-        core_move_left();
+        if (doc.col > 0) {
+            vecerase(line, doc.col-1);
+            doc.col--;
+        }
     }
 
     doc.dirty = 1;
@@ -274,5 +278,5 @@ int total_lines() {
 
 char* get_line(int l) {
     Vector** line = vecat(doc.lines, l);
-    return vectoarr(*line);
+    return vecat(*line, 0);
 }
