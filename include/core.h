@@ -15,6 +15,7 @@ int core_save();
 int core_insert_newline();
 int core_insert_char(char c);
 int core_backspace();
+int core_delete();
 
 Coords core_move_right();
 Coords core_move_left();

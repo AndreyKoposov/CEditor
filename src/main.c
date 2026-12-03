@@ -78,7 +78,7 @@ int main(int argc, char* argv[]) {
     render();
 
     // Главный цикл
-    char buffer[3] = {0};
+    char buffer[4] = {0};
     while (1) {
         // Чтение первого байта
         if (term_read(buffer, 1) != 0) break;
@@ -87,15 +87,24 @@ int main(int argc, char* argv[]) {
         // Escape
         if (buffer[0] == '\x1b') {
             // Читаем следующие 2 байта
-            if (term_read(buffer+1, 2) != 0) 
-                continue;
+            if (term_read(buffer+1, 2) != 0) continue;
             // Проверяем, является ли это esc последовательностью
             if (buffer[1] != '[')
                 continue;
             // Обработка esc последовательности
-            Coords coords;
+            Coords coords = {0};
             switch (buffer[2])
             {
+                case '3':
+                    // Читаем 4-ый байт
+                    if (term_read(buffer+3, 1) != 0) break;
+                    // Delete
+                    if (buffer[3] == '~') {
+                        core_delete();
+                        term_clear();
+                        render();
+                    }
+                    break;
                 case 'A':
                     coords = core_move_up();
                     term_set_pos_with_offset(coords.col, coords.row);
@@ -116,7 +125,6 @@ int main(int argc, char* argv[]) {
                 default:
                     break;
             }
-            continue;
         }
         // Quit
         else if (buffer[0] == CTRL_Q) {

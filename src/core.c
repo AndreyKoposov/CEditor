@@ -253,10 +253,10 @@ int core_backspace() {
             char* c = vecat(line, i);
             vecpush(prev_line, c);
         }
-        // Освобождаем память от строки
-        vecdes(line);
         // Удаляем строку из документа
         vecerase(doc.lines, doc.row);
+        // Освобождаем память от строки
+        vecdes(line);
         // Переходим в позицию склейки строк
         doc.row--;
         doc.col = pos;
@@ -269,6 +269,34 @@ int core_backspace() {
     }
 
     doc.dirty = 1;
+
+    return 0;
+}
+
+int core_delete() {
+    Vector* line = _get_current_line();
+
+    // Если курсор в конце строки, но текущая строка не последняя
+    if (doc.col == vecsize(line) - 1 && doc.row < vecsize(doc.lines) - 1) {
+        // Получаем следующую строку
+        Vector* next_line = *(Vector**)vecat(doc.lines, doc.row+1);
+        // Удаляем терминатор
+        vecpop(line, NULL);
+        // Переносим символы из следующей строки в текущую
+        for (size_t i = 0; i < vecsize(next_line); i++) {
+            char* c = vecat(next_line, i);
+            vecpush(line, c);
+        }
+        // Удаляем строку из документа
+        vecerase(doc.lines, doc.row+1);
+        // Освобождаем память от строки
+        vecdes(next_line);
+    }
+    else {
+        if (doc.col < vecsize(line)-1) {
+            vecerase(line, doc.col);
+        }
+    }
 
     return 0;
 }

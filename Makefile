@@ -1,9 +1,9 @@
 CC 		?= gcc
-CFLAGS  ?= -Wall -Wextra -O2 -Wpedantic -Iinclude
+CFLAGS  ?= -Wall -Wextra -O0 -Wpedantic -Iinclude -g
 TFLAGS  := -Wall -Wextra -O0 -Wpedantic -Iinclude -Itests -g
 AR 		:= ar
 ARFLAGS := rcs
-VFLAGS 	:= valgrind --leak-check=full --track-origins=yes
+VFLAGS 	:= valgrind --leak-check=full --track-origins=yes -s
 STRUCTS := -I$$HOME/.local/include -I$$HOME/.local/include/cstructsv2 -L$$HOME/.local/lib/cstructsv2 -lcstructs
 
 SRC 	:= src
