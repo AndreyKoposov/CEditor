@@ -16,13 +16,16 @@ APP_MAIN   := $(SRC)/main.c
 COMMON_SRC := $(filter-out $(APP_MAIN), $(wildcard $(SRC)/*.c))
 
 
-.PHONY: app test clean
+.PHONY: app test clean run
 
 app: ${COMMON_SRC} ${APP_MAIN}
 	${CC} ${CFLAGS} $^ ${STRUCTS} -o ${BUILD}/${APP}
 
 test: ${COMMON_SRC} ${TESTS}/*.c 
 	${CC} ${TFLAGS} $^ ${STRUCTS} -o ${BUILD}/test
+
+run: app
+	${VFLAGS} ${BUILD}/ceditor $(file)
 
 clean:
 	rm -r $(BUILD) ; mkdir -p build

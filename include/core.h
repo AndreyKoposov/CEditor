@@ -23,6 +23,7 @@ Coords core_move_down();
 
 Coords core_get_pos();
 
+void core_free();
 char* get_line(int l);
 int total_lines();
 

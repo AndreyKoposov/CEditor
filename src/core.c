@@ -174,6 +174,8 @@ int core_load(const char* path) {
 }
 
 int core_save() {
+    // Если файл не изменен, ничего не делаем
+    if (doc.dirty == 0) return 0;
     // Проверяем имя файла
     if (!doc.filename) return -1;
     // Открываем файл
@@ -271,6 +273,14 @@ int core_backspace() {
     return 0;
 }
 
+// Utils
+void core_free() {
+    for (size_t i = 0; i < vecsize(doc.lines); i++) {
+        Vector** line = vecat(doc.lines, i);
+        vecdes(*line);
+    }
+    vecdes(doc.lines);
+}
 
 int total_lines() {
     return vecsize(doc.lines);

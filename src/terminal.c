@@ -144,7 +144,6 @@ int term_to_raw() {
 
     term_update_bounds();
     raw_active = true;
-    term_set_pos(X, Y);
 
     return 0;
 }

@@ -43,6 +43,11 @@ void sig_handler(int signum) {
     _exit(128 + signum);
 }
 
+void atexit_handler() {
+    term_quit_raw();
+    core_free();
+}
+
 int main(int argc, char* argv[]) {
     // Проверка аргументов
     if (argc != 2) {
@@ -52,7 +57,7 @@ int main(int argc, char* argv[]) {
     // Загружаем файл
     if (core_load(argv[1]) != 0) return -1;
     // Регистрируем atexit
-    if (atexit(term_quit_raw) != 0) 
+    if (atexit(atexit_handler) != 0) 
         return -1;
     // Устанавлиаем обработчик сигналов для корректного выхода из raw mode
     struct sigaction sa = {0};
@@ -125,7 +130,7 @@ int main(int argc, char* argv[]) {
         }
         // Save
         else if (buffer[0] == CTRL_S) {
-            core_save();
+            if (core_save() != 0) return -1;
         }
         // Backspace
         else if (buffer[0] == 0x7F || buffer[0] == 0x08) {
