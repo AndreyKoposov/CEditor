@@ -26,6 +26,12 @@ static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 static bool raw_active = false;
 
 // I/O
+char term_next() {
+    char byte[1] = {0};
+    read(STDIN_FILENO, byte, 1);
+    return *byte;
+}
+
 int term_read(char* buffer, ssize_t bytes) {
     if (!buffer || bytes == 0) return -1;
 
@@ -144,11 +150,14 @@ int term_to_raw() {
 
     term_update_bounds();
     raw_active = true;
+    term_print_esc("\x1b[?1000h\x1b[?1006h");
 
     return 0;
 }
 
 void term_quit_raw() {
+    term_print_esc("\x1b[?1000l\x1b[?1006l");
+
     if (raw_active) {
         tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved);
         raw_active = false;

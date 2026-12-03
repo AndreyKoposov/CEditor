@@ -4,6 +4,7 @@
 
 int term_to_raw();
 int term_clear();
+char term_next();
 int term_read(char* buffer, ssize_t bytes);
 int term_write(const char* buffer, ssize_t bytes);
 int term_set_pos(size_t col, size_t row);

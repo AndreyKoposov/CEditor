@@ -83,45 +83,59 @@ int main(int argc, char* argv[]) {
     render();
 
     // Главный цикл
-    char buffer[4] = {0};
+    char byte;
     while (1) {
         // Чтение первого байта
-        if (term_read(buffer, 1) != 0) break;
+        byte = term_next();
         // Отрисовка кадра
         // TODO
         // Escape
-        if (buffer[0] == '\x1b') {
-            // Читаем следующие 2 байта
-            if (term_read(buffer+1, 2) != 0) continue;
+        if (byte == '\x1b') {
+            // Чтение следующего байта
+            byte = term_next();
             // Проверяем, является ли это esc последовательностью
-            if (buffer[1] != '[')
+            if (byte != '[')
                 continue;
             // Обработка esc последовательности
             Coords coords = {0};
-            switch (buffer[2])
+            int code;
+            switch (byte = term_next())
             {
+                // Scroll
+                case '<':
+                    code = (term_next() - '0') * 10 + (term_next() - '0');
+                    while (byte != 'M')
+                        byte = term_next();
+                    if (code == 64)
+                        term_write("UP", 3);
+                    if (code == 65)
+                        term_write("DOWN", 5);
+                    break;
+                // Delete
                 case '3':
-                    // Читаем 4-ый байт
-                    if (term_read(buffer+3, 1) != 0) break;
-                    // Delete
-                    if (buffer[3] == '~') {
+                    byte = term_next();
+                    if (byte == '~') {
                         core_delete();
                         term_clear();
                         render();
                     }
                     break;
+                // UP 
                 case 'A':
                     coords = core_move_up();
                     term_set_pos_with_offset(coords.col, coords.row);
                     break;
+                // DOWN 
                 case 'B':
                     coords = core_move_down();
                     term_set_pos_with_offset(coords.col, coords.row);
                     break;
+                // RIGHT
                 case 'C':
                     coords = core_move_right();
                     term_set_pos_with_offset(coords.col, coords.row);
                     break;
+                // LEFT
                 case 'D':
                     coords = core_move_left();
                     term_set_pos_with_offset(coords.col, coords.row);
@@ -132,33 +146,33 @@ int main(int argc, char* argv[]) {
             }
         }
         // Quit
-        else if (buffer[0] == CTRL_Q) {
+        else if (byte == CTRL_Q) {
             term_quit_raw();
             term_clear();
             return 0;
         }
         // Copy
-        else if (buffer[0] == CTRL_C) {
+        else if (byte == CTRL_C) {
             // TODO
         }
         // Save
-        else if (buffer[0] == CTRL_S) {
+        else if (byte == CTRL_S) {
             if (core_save() != 0) return -1;
         }
         // Backspace
-        else if (buffer[0] == 0x7F || buffer[0] == 0x08) {
+        else if (byte == 0x7F || byte == 0x08) {
             core_backspace();
             term_clear();
             render();
         }
         // Enter
-        else if (buffer[0] == 0x0D || buffer[0] == 0x0A) {
+        else if (byte == 0x0D || byte == 0x0A) {
             core_insert_newline();
             term_clear();
             render();
         }
         // TAB
-        else if (buffer[0] == 0x09) {
+        else if (byte == 0x09) {
             core_insert_char(' ');
             core_insert_char(' ');
             core_insert_char(' ');
@@ -167,7 +181,7 @@ int main(int argc, char* argv[]) {
         }
         // Default character
         else {
-            core_insert_char(buffer[0]);
+            core_insert_char(byte);
             render();
         }
     }
