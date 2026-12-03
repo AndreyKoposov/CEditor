@@ -17,16 +17,21 @@ int core_insert_char(char c);
 int core_backspace();
 int core_delete();
 
+void core_scroll_up();
+void core_scroll_down();
+
 Coords core_move_right();
 Coords core_move_left();
 Coords core_move_up();
 Coords core_move_down();
+void core_to_begin();
 
 Coords core_get_pos();
+size_t get_scroll_v();
 
 void core_free();
 char* get_line(int l);
-int total_lines();
+size_t total_lines();
 
 
 #endif

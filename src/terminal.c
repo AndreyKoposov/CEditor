@@ -25,6 +25,10 @@ static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 static bool raw_active = false;
 
+size_t get_height() {
+    return MAX_Y - FOOTER_HEIGHT;
+}
+
 // I/O
 char term_next() {
     char byte[1] = {0};

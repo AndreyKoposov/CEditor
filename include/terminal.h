@@ -2,6 +2,7 @@
 #define TERM_H
 
 
+size_t get_height();
 int term_to_raw();
 int term_clear();
 char term_next();

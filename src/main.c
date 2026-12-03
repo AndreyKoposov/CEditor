@@ -15,16 +15,16 @@
 #define ENTER  '\n'
 
 
-int term_draw_line(const char* line, size_t num) {
+int term_draw_line(const char* line, size_t num, size_t y) {
     char buffer[5];
     int total = snprintf(buffer, 5, "%zu", num);
-    term_set_pos(0, num);
+    term_set_pos(0, y);
 
     term_print_esc("\x1b[90;40m");
     term_write(buffer, total);
     term_print_esc("\x1b[0m");
 
-    term_set_pos_with_offset(0, num);
+    term_set_pos_with_offset(0, y);
     term_write(line, strlen(line));
 
     term_print_esc("\x1b[K");
@@ -34,12 +34,19 @@ int term_draw_line(const char* line, size_t num) {
 
 int render() {
     Coords coords = core_get_pos();
+    size_t screen_row = coords.row - get_scroll_v();
+    term_print_esc("\x1b[?25l");
+    term_print_esc("\x1b[H");  
     // Временное решение отрисовки
-    for (int i = 0; i < total_lines(); i++) {
+    size_t counter = 0;
+    for (size_t i = get_scroll_v(); i < get_scroll_v() + get_height(); i++) {
+        if (i >= total_lines()) break;
         char* line = get_line(i);
-        term_draw_line(line, i);
+        term_draw_line(line, i, counter);
+        counter++;
     }
-    term_set_pos_with_offset(coords.col, coords.row);
+    term_set_pos_with_offset(coords.col, screen_row);
+    term_print_esc("\x1b[?25h");
     return 0;
 }
 
@@ -81,6 +88,7 @@ int main(int argc, char* argv[]) {
         return -1;
 
     render();
+    core_to_begin();
 
     // Главный цикл
     char byte;
@@ -107,9 +115,11 @@ int main(int argc, char* argv[]) {
                     while (byte != 'M')
                         byte = term_next();
                     if (code == 64)
-                        term_write("UP", 3);
+                        core_scroll_up();
                     if (code == 65)
-                        term_write("DOWN", 5);
+                        core_scroll_down();
+                    term_clear();
+                    render();
                     break;
                 // Delete
                 case '3':
@@ -123,22 +133,22 @@ int main(int argc, char* argv[]) {
                 // UP 
                 case 'A':
                     coords = core_move_up();
-                    term_set_pos_with_offset(coords.col, coords.row);
+                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
                     break;
                 // DOWN 
                 case 'B':
                     coords = core_move_down();
-                    term_set_pos_with_offset(coords.col, coords.row);
+                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
                     break;
                 // RIGHT
                 case 'C':
                     coords = core_move_right();
-                    term_set_pos_with_offset(coords.col, coords.row);
+                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
                     break;
                 // LEFT
                 case 'D':
                     coords = core_move_left();
-                    term_set_pos_with_offset(coords.col, coords.row);
+                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
                     break;
                 
                 default:

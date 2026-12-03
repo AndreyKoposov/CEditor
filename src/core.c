@@ -13,9 +13,10 @@ typedef struct document {
     int dirty;
     size_t row;
     size_t col;
+    size_t scroll_v;
 } Document; 
 
-Document doc = {NULL, NULL, 0, 0, 0};
+Document doc = {NULL, NULL, 0, 0, 0, 0};
 
 Vector* _get_current_line() {
     Vector** line_ptr = vecat(doc.lines, doc.row);
@@ -28,6 +29,11 @@ Coords core_get_pos() {
     Coords coords = {doc.col, doc.row};
     return coords;
 }
+
+size_t get_scroll_v() {
+    return doc.scroll_v;
+}
+
 
 // Navigation
 Coords core_move_up() {
@@ -120,6 +126,24 @@ Coords core_move_left() {
     coords.row = doc.row;
 
     return coords;
+}
+
+void core_to_begin() {
+    doc.col = 0;
+    doc.row = 0;
+}
+
+// Scroll
+void core_scroll_up() {
+    if (doc.scroll_v > 0) {
+        doc.scroll_v--;
+    }
+}
+
+void core_scroll_down() {
+    if (doc.scroll_v < vecsize(doc.lines)-1) {
+        doc.scroll_v++;
+    }
 }
 
 // I/O
@@ -310,7 +334,7 @@ void core_free() {
     vecdes(doc.lines);
 }
 
-int total_lines() {
+size_t total_lines() {
     return vecsize(doc.lines);
 }
 
