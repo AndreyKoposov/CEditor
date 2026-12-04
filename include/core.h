@@ -25,7 +25,7 @@ void core_scroll_right();
 Coords core_move_right();
 Coords core_move_left(size_t screen_width);
 Coords core_move_up();
-Coords core_move_down();
+Coords core_move_down(size_t screen_width);
 void core_to_begin();
 
 Coords core_get_pos();

@@ -143,7 +143,7 @@ int main(int argc, char* argv[]) {
                         coords = core_move_up();
                     // Скролл вниз
                     if (code == 65)
-                        coords = core_move_down();
+                        coords = core_move_down(get_width());
                     // Скролл влево
                     if (code == 66)
                         coords = core_move_left(get_width());
@@ -181,7 +181,7 @@ int main(int argc, char* argv[]) {
                     break;
                 // DOWN 
                 case 'B':
-                    coords = core_move_down();
+                    coords = core_move_down(get_width());
                     if (coords.row >= get_height() + get_scroll_v())
                         core_scroll_down();
                     render();
@@ -231,15 +231,16 @@ int main(int argc, char* argv[]) {
         }
         // TAB
         else if (byte == 0x09) {
-            core_insert_char(' ');
-            core_insert_char(' ');
-            core_insert_char(' ');
-            core_insert_char(' ');
+            // Needs refactor
+            core_insert_char('\t');
             render();
         }
         // Default character
         else {
             core_insert_char(byte);
+            Coords coords = core_get_pos();
+            if (coords.col >= get_width() + get_scroll_h())
+                core_scroll_right();
             render();
         }
     }
