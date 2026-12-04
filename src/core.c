@@ -53,7 +53,10 @@ Coords core_move_up() {
     // Если текущая позиция в строке больше чем длина предыдущей строки, то переходим в конец строки
     if (doc.col > vecsize(*prev_line)-1) {
         doc.col = vecsize(*prev_line)-1;
-        doc.scroll_h = 0;
+        
+        // Если строка за границей экрана, то скроллим на разницу между длинами
+        if (doc.scroll_h > vecsize(*prev_line)-1)
+            doc.scroll_h = vecsize(*prev_line)-1;
     }
 
     // Подинмаемся на строку вверх
@@ -80,8 +83,8 @@ Coords core_move_down(size_t screen_width) {
         doc.col = vecsize(*next_line)-1;
 
         // Если строка за границей экрана, то скроллим на разницу между длинами
-        if (doc.scroll_h > vecsize(*next_line))
-            doc.scroll_h = doc.scroll_h - vecsize(*next_line);
+        if (doc.scroll_h > vecsize(*next_line)-1)
+            doc.scroll_h = vecsize(*next_line)-1;
     }
 
     // Опускаемся на нижнюю строку
