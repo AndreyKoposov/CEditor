@@ -11,7 +11,7 @@
 #include "terminal.h"
 
 #define FOOTER_HEIGHT 1
-#define SIDEBAR_WIDTH 4
+#define SIDEBAR_WIDTH 5
 
 #define DEFAULT_X 80
 #define DEFAULT_Y 24
@@ -24,6 +24,10 @@ static size_t X = 0, Y = 0;
 static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 static bool raw_active = false;
+
+size_t term_sidebar_width() {
+    return SIDEBAR_WIDTH;
+}
 
 size_t term_height() {
     return MAX_Y - FOOTER_HEIGHT;

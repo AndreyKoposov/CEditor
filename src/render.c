@@ -7,10 +7,10 @@
 #include "terminal.h"
 
 
-int term_draw_line(const char* line, size_t line_num, size_t line_pos_y) {
+void _draw_line(const char* line, size_t line_num, size_t line_pos_y) {
     // Печатаем номер строки
-    char buffer[5];
-    int total = snprintf(buffer, 5, "%*zu", 3, line_num+1);
+    char buffer[32];
+    int total = snprintf(buffer, sizeof(buffer), "%*zu", (int)term_sidebar_width()-1, line_num+1);
     term_set_pos(0, line_pos_y);
     // Включаем серый цвет шрифта
     term_print_esc("\x1b[90;40m");
@@ -25,7 +25,7 @@ int term_draw_line(const char* line, size_t line_num, size_t line_pos_y) {
     if (core_scroll_h() >= line_len) {
         // Очищаем хвост строки
         term_print_esc("\x1b[K");
-        return 0;
+        return;
     }
     // Обрезаем строку по шириине терминала
     size_t line_width = line_len - core_scroll_h();
@@ -36,7 +36,7 @@ int term_draw_line(const char* line, size_t line_num, size_t line_pos_y) {
     // Очищаем хвост строки
     term_print_esc("\x1b[K");
 
-    return 0;
+    return;
 }
 
 void render() {
@@ -53,12 +53,12 @@ void render() {
     term_print_esc("\x1b[?25l");
     // Ставим курсор терминала в начало
     term_print_esc("\x1b[H");  
-    // Временное решение отрисовки
+    // Рисуем строки
     size_t line_pos = 0;
     for (size_t i = core_scroll_v(); i < core_scroll_v() + term_height(); i++) {
         if (i >= core_total_lines()) break;
         char* line = core_line(i);
-        term_draw_line(line, i, line_pos);
+        _draw_line(line, i, line_pos);
         line_pos++;
     }
     // Цвет шрифта - серый
@@ -67,7 +67,7 @@ void render() {
     // Очищаем строку
     term_print_esc("\x1b[2K");   
     char buffer[32];
-    int total = snprintf(buffer, 32, "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
+    int total = snprintf(buffer, sizeof(buffer), "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
     term_write(buffer, total);
     // Сбрасываем цвет
     term_print_esc("\x1b[0m");

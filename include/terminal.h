@@ -2,6 +2,7 @@
 #define TERM_H
 
 
+size_t term_sidebar_width();
 size_t term_width();
 size_t term_height();
 
