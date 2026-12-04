@@ -17,12 +17,13 @@
 
 int term_draw_line(const char* line, size_t num, size_t y) {
     char buffer[5];
-    int total = snprintf(buffer, 5, "%zu", num);
+    int total = snprintf(buffer, 5, "%*zu", 3, num+1);
     term_set_pos(0, y);
 
     // Включаем серый цвет шрифта
     term_print_esc("\x1b[90;40m");
     term_write(buffer, total);
+    term_write(" ", 1);
     // Сбрасываем цвет
     term_print_esc("\x1b[0m");
 
@@ -63,9 +64,9 @@ int render() {
     }
     // Coords
     term_print_esc("\x1b[90;40m");
-    term_set_pos(0, get_height()+1);
-    char buffer[10];
-    int total = snprintf(buffer, 10, "%zux%zu", core_get_pos().col, core_get_pos().row);
+    term_set_pos(0, get_height());
+    char buffer[32];
+    int total = snprintf(buffer, 32, "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
     term_write(buffer, total);
     term_print_esc("\x1b[0m");
     // Cursor
@@ -143,7 +144,7 @@ int main(int argc, char* argv[]) {
                         coords = core_move_up();
                     // Скролл вниз
                     if (code == 65)
-                        coords = core_move_down(get_width());
+                        coords = core_move_down();
                     // Скролл влево
                     if (code == 66)
                         coords = core_move_left(get_width());
@@ -168,7 +169,6 @@ int main(int argc, char* argv[]) {
                     byte = term_next();
                     if (byte == '~') {
                         core_delete();
-                        term_clear();
                         render();
                     }
                     break;
@@ -181,7 +181,7 @@ int main(int argc, char* argv[]) {
                     break;
                 // DOWN 
                 case 'B':
-                    coords = core_move_down(get_width());
+                    coords = core_move_down();
                     if (coords.row >= get_height() + get_scroll_v())
                         core_scroll_down();
                     render();

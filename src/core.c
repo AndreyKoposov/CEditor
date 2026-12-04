@@ -54,7 +54,7 @@ Coords core_move_up() {
     if (doc.col > vecsize(*prev_line)-1) {
         doc.col = vecsize(*prev_line)-1;
         
-        // Если строка за границей экрана, то скроллим на разницу между длинами
+        // Если строка за границей экрана, то скроллим влево
         if (doc.scroll_h > vecsize(*prev_line)-1)
             doc.scroll_h = vecsize(*prev_line)-1;
     }
@@ -68,7 +68,7 @@ Coords core_move_up() {
     return coords;
 }
 
-Coords core_move_down(size_t screen_width) {
+Coords core_move_down() {
     Coords coords = {doc.col, doc.row};
 
     // Если строка последняя, то ничего не делаем
@@ -82,7 +82,7 @@ Coords core_move_down(size_t screen_width) {
     if (doc.col > vecsize(*next_line)-1) {
         doc.col = vecsize(*next_line)-1;
 
-        // Если строка за границей экрана, то скроллим на разницу между длинами
+        // Если строка за границей экрана, то скроллим влево
         if (doc.scroll_h > vecsize(*next_line)-1)
             doc.scroll_h = vecsize(*next_line)-1;
     }

@@ -42,12 +42,12 @@ int* bubble_sort(int arr[], size_t n) {
 } /* long comment */
 // Comment test
 int main() {
-    int arr[] = {3,4,5,6,7,8,9,1,2,0};
+    int arr[] = {4,5,6,7,8,9,1,2,0,3,4,5,6,7,8,9,1,2,0};
 
     int* sorted = bubble_sort(arr, 10);
 
     for (int i = 0; i < 10; i++) {
-        printf("%d, ", sorted[i]);
+        printf("%d, striiiiiiiiiiing", sorted[i]);
     }
     printf("\n");
 }
