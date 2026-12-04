@@ -66,8 +66,9 @@ void render() {
     term_set_pos(0, term_height());
     // Очищаем строку
     term_print_esc("\x1b[2K");   
-    char buffer[32];
-    int total = snprintf(buffer, sizeof(buffer), "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
+    char buffer[64];
+    int total = snprintf(buffer, sizeof(buffer), 
+                        "Ln %zu, Col %zu  Spaces: 4  UTF-8  %s", core_get_pos().row+1, core_get_pos().col+1, core_filename());
     term_write(buffer, total);
     // Сбрасываем цвет
     term_print_esc("\x1b[0m");

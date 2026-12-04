@@ -380,3 +380,7 @@ char* core_line(int l) {
     Vector** line = vecat(doc.lines, l);
     return vecat(*line, 0);
 }
+
+const char* core_filename() {
+    return doc.filename;
+}

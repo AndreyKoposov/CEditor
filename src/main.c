@@ -160,8 +160,8 @@ int main(int argc, char* argv[]) {
         }
         // TAB
         else if (byte == 0x09) {
-            // Needs refactor
-            core_insert_char('\t');
+            for (int i = 0; i < 4; i++)
+                core_insert_char(' ');
         }
         // Default character
         else {

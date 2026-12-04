@@ -35,6 +35,7 @@ size_t core_scroll_h();
 void core_free();
 char* core_line(int l);
 size_t core_total_lines();
+const char* core_filename();
 
 
 #endif
