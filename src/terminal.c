@@ -168,16 +168,23 @@ int term_to_raw() {
     }
 
     term_update_bounds();
-    raw_active = true;
+    // Отключаем мышь
     term_print_esc("\x1b[?1000h\x1b[?1006h");
+    // Переходим в новый экран
+    term_print_esc("\x1b[?1049h");
+
+    raw_active = true;
 
     return 0;
 }
 
 void term_quit_raw() {
-    term_print_esc("\x1b[?1000l\x1b[?1006l");
-
     if (raw_active) {
+        // Включаем мышь
+        term_print_esc("\x1b[?1000l\x1b[?1006l");
+        // Выходим из  экрана
+        term_print_esc("\x1b[?1049l");
+
         tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved);
         raw_active = false;
     }

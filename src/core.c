@@ -272,6 +272,7 @@ int core_insert_newline() {
     vecinsert(doc.lines, doc.row+1, &newline);
     doc.col = 0;
     doc.row += 1;
+    doc.scroll_h = 0;
 
     doc.dirty = 1;
 

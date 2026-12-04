@@ -45,7 +45,7 @@ int term_draw_line(const char* line, size_t num, size_t y) {
 }
 
 int render() {
-    term_clear();
+    //term_clear();
     Coords coords = core_get_pos();
     size_t screen_row = coords.row - get_scroll_v();
     size_t screen_col = coords.col - get_scroll_h();
@@ -65,6 +65,7 @@ int render() {
     // Coords
     term_print_esc("\x1b[90;40m");
     term_set_pos(0, get_height());
+    term_print_esc("\x1b[2K");   
     char buffer[32];
     int total = snprintf(buffer, 32, "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
     term_write(buffer, total);
@@ -208,7 +209,6 @@ int main(int argc, char* argv[]) {
         // Quit
         else if (byte == CTRL_Q) {
             term_quit_raw();
-            term_clear();
             return 0;
         }
         // Copy
@@ -227,6 +227,9 @@ int main(int argc, char* argv[]) {
         // Enter
         else if (byte == 0x0D || byte == 0x0A) {
             core_insert_newline();
+            Coords coords = core_get_pos();
+            if (coords.row >= get_height() + get_scroll_v())
+                core_scroll_down();
             render();
         }
         // TAB
