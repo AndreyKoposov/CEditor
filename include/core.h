@@ -19,15 +19,18 @@ int core_delete();
 
 void core_scroll_up();
 void core_scroll_down();
+void core_scroll_left();
+void core_scroll_right();
 
 Coords core_move_right();
-Coords core_move_left();
+Coords core_move_left(size_t screen_width);
 Coords core_move_up();
 Coords core_move_down();
 void core_to_begin();
 
 Coords core_get_pos();
 size_t get_scroll_v();
+size_t get_scroll_h();
 
 void core_free();
 char* get_line(int l);

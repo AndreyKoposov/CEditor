@@ -27,7 +27,16 @@ int term_draw_line(const char* line, size_t num, size_t y) {
     term_print_esc("\x1b[0m");
 
     term_set_pos_with_offset(0, y);
-    term_write(line, strlen(line));
+
+    size_t line_len = strlen(line);
+    if (get_scroll_h() >= line_len) {
+        term_print_esc("\x1b[K");
+        return 0;
+    }
+    size_t line_width = line_len - get_scroll_h();
+    if (line_width > get_width())
+        line_width = get_width();
+    term_write(line + get_scroll_h(), line_width);
 
     term_print_esc("\x1b[K");
 
@@ -38,6 +47,9 @@ int render() {
     term_clear();
     Coords coords = core_get_pos();
     size_t screen_row = coords.row - get_scroll_v();
+    size_t screen_col = coords.col - get_scroll_h();
+    if (screen_col > get_width() - 1)
+        screen_col = get_width() - 1;
     // Прячем курсор
     term_print_esc("\x1b[?25l");
     term_print_esc("\x1b[H");  
@@ -49,7 +61,15 @@ int render() {
         term_draw_line(line, i, counter);
         counter++;
     }
-    term_set_pos_with_offset(coords.col, screen_row);
+    // Coords
+    term_print_esc("\x1b[90;40m");
+    term_set_pos(0, get_height()+1);
+    char buffer[10];
+    int total = snprintf(buffer, 10, "%zux%zu", core_get_pos().col, core_get_pos().row);
+    term_write(buffer, total);
+    term_print_esc("\x1b[0m");
+    // Cursor
+    term_set_pos_with_offset(screen_col, screen_row);
     // Показываем курсор
     term_print_esc("\x1b[?25h");
     return 0;
@@ -124,11 +144,22 @@ int main(int argc, char* argv[]) {
                     // Скролл вниз
                     if (code == 65)
                         coords = core_move_down();
+                    // Скролл влево
+                    if (code == 66)
+                        coords = core_move_left(get_width());
+                    // Скролл впрвао
+                    if (code == 67)
+                        coords = core_move_right();
 
-                    if (coords.row - get_scroll_v() <= 0)
+                    if (coords.row < get_scroll_v())
                         core_scroll_up();
-                    if (coords.row - get_scroll_v() >= get_height())
+                    if (coords.row  >= get_height() + get_scroll_v())
                         core_scroll_down();
+                    
+                    if (coords.col < get_scroll_h())
+                        core_scroll_left();
+                    if (coords.col >= get_width() + get_scroll_h())
+                        core_scroll_right();
 
                     render();
                     break;
@@ -144,25 +175,29 @@ int main(int argc, char* argv[]) {
                 // UP 
                 case 'A':
                     coords = core_move_up();
-                    if (coords.row - get_scroll_v() <= 0)
+                    if (coords.row <= get_scroll_v())
                         core_scroll_up();
                     render();
                     break;
                 // DOWN 
                 case 'B':
                     coords = core_move_down();
-                    if (coords.row - get_scroll_v() >= get_height())
+                    if (coords.row >= get_height() + get_scroll_v())
                         core_scroll_down();
                     render();
                     break;
                 // RIGHT
                 case 'C':
                     coords = core_move_right();
+                    if (coords.col >= get_width() + get_scroll_h())
+                        core_scroll_right();
                     render();
                     break;
                 // LEFT
                 case 'D':
-                    coords = core_move_left();
+                    coords = core_move_left(get_width());
+                    if (coords.col <= get_scroll_h())
+                        core_scroll_left();
                     render();
                     break;
                 

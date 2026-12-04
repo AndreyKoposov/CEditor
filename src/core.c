@@ -14,9 +14,10 @@ typedef struct document {
     size_t row;
     size_t col;
     size_t scroll_v;
+    size_t scroll_h;
 } Document; 
 
-Document doc = {NULL, NULL, 0, 0, 0, 0};
+Document doc = {NULL, NULL, 0, 0, 0, 0, 0};
 
 Vector* _get_current_line() {
     Vector** line_ptr = vecat(doc.lines, doc.row);
@@ -34,6 +35,9 @@ size_t get_scroll_v() {
     return doc.scroll_v;
 }
 
+size_t get_scroll_h() {
+    return doc.scroll_h;
+}
 
 // Navigation
 Coords core_move_up() {
@@ -49,6 +53,7 @@ Coords core_move_up() {
     // Если текущая позиция в строке больше чем длина предыдущей строки, то переходим в конец строки
     if (doc.col > vecsize(*prev_line)-1) {
         doc.col = vecsize(*prev_line)-1;
+        doc.scroll_h = 0;
     }
 
     // Подинмаемся на строку вверх
@@ -73,6 +78,7 @@ Coords core_move_down() {
     // Если текущая позиция дальше размера следующей строки, то переходим в её конец
     if (doc.col > vecsize(*next_line)-1) {
         doc.col = vecsize(*next_line)-1;
+        doc.scroll_h = 0;
     }
 
     // Опускаемся на нижнюю строку
@@ -95,6 +101,7 @@ Coords core_move_right() {
         if (doc.row < vecsize(doc.lines)-1) {
             doc.col = 0;
             doc.row++;
+            doc.scroll_h = 0;
         }
     }
     else
@@ -106,7 +113,7 @@ Coords core_move_right() {
     return coords;
 }
 
-Coords core_move_left() {
+Coords core_move_left(size_t screen_width) {
     Coords coords = {doc.col, doc.row};
 
     // Если мы в начале строки, то переходим на конец предыдущей строки, если она есть, иначе двигаемся влево
@@ -117,6 +124,10 @@ Coords core_move_left() {
 
             doc.col = vecsize(*prev_line)-1;
             doc.row--;
+
+            // Если строка за границей экрана, то скроллим на разницу между длинами
+            if (screen_width < vecsize(*prev_line)-1)
+                doc.scroll_h = vecsize(*prev_line) - screen_width;
         }
     }
     else
@@ -143,6 +154,19 @@ void core_scroll_up() {
 void core_scroll_down() {
     if (doc.scroll_v < vecsize(doc.lines)-1) {
         doc.scroll_v++;
+    }
+}
+
+void core_scroll_left() {
+    if (doc.scroll_h > 0) {
+        doc.scroll_h--;
+    }
+}
+
+void core_scroll_right() {
+    Vector* line = _get_current_line();
+    if (doc.scroll_h < vecsize(line) - 1) {
+        doc.scroll_h++;
     }
 }
 

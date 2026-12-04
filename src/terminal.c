@@ -29,6 +29,10 @@ size_t get_height() {
     return MAX_Y - FOOTER_HEIGHT;
 }
 
+size_t get_width() {
+    return MAX_X - SIDEBAR_WIDTH;
+}
+
 // I/O
 char term_next() {
     char byte[1] = {0};
