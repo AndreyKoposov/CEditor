@@ -1,0 +1,78 @@
+#include <stddef.h>
+#include <string.h>
+#include <stdio.h>
+
+#include "render.h"
+#include "core.h"
+#include "terminal.h"
+
+
+int term_draw_line(const char* line, size_t line_num, size_t line_pos_y) {
+    // Печатаем номер строки
+    char buffer[5];
+    int total = snprintf(buffer, 5, "%*zu", 3, line_num+1);
+    term_set_pos(0, line_pos_y);
+    // Включаем серый цвет шрифта
+    term_print_esc("\x1b[90;40m");
+    term_write(buffer, total);
+    term_write(" ", 1);
+    // Сбрасываем цвет
+    term_print_esc("\x1b[0m");
+    // Позиция печати строки
+    term_set_pos_with_offset(0, line_pos_y);
+    // Если строка за пределами терминала - ничего не печатаем
+    size_t line_len = strlen(line);
+    if (core_scroll_h() >= line_len) {
+        // Очищаем хвост строки
+        term_print_esc("\x1b[K");
+        return 0;
+    }
+    // Обрезаем строку по шириине терминала
+    size_t line_width = line_len - core_scroll_h();
+    if (line_width > term_width())
+        line_width = term_width();
+    // Печатаем строку
+    term_write(line + core_scroll_h(), line_width);
+    // Очищаем хвост строки
+    term_print_esc("\x1b[K");
+
+    return 0;
+}
+
+void render() {
+    // Вычисляем и сохраняем позицию на терминале
+    Coords coords = core_get_pos();
+    size_t screen_row = coords.row - core_scroll_v();
+    size_t screen_col = coords.col - core_scroll_h();
+    // Проверяем на переполнение
+    if (screen_row > term_height() - 1)
+        screen_row = term_height() - 1;
+    if (screen_col > term_width() - 1)
+        screen_col = term_width() - 1;
+    // Прячем курсор
+    term_print_esc("\x1b[?25l");
+    // Ставим курсор терминала в начало
+    term_print_esc("\x1b[H");  
+    // Временное решение отрисовки
+    size_t line_pos = 0;
+    for (size_t i = core_scroll_v(); i < core_scroll_v() + term_height(); i++) {
+        if (i >= core_total_lines()) break;
+        char* line = core_line(i);
+        term_draw_line(line, i, line_pos);
+        line_pos++;
+    }
+    // Цвет шрифта - серый
+    term_print_esc("\x1b[90;40m");
+    term_set_pos(0, term_height());
+    // Очищаем строку
+    term_print_esc("\x1b[2K");   
+    char buffer[32];
+    int total = snprintf(buffer, 32, "Ln %zu, Col %zu", core_get_pos().row+1, core_get_pos().col+1);
+    term_write(buffer, total);
+    // Сбрасываем цвет
+    term_print_esc("\x1b[0m");
+    // Восстанавливаем курсор
+    term_set_pos_with_offset(screen_col, screen_row);
+    // Показываем курсор
+    term_print_esc("\x1b[?25h");
+}

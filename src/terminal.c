@@ -25,16 +25,16 @@ static size_t MAX_X = DEFAULT_X, MAX_Y = DEFAULT_Y;
 
 static bool raw_active = false;
 
-size_t get_height() {
+size_t term_height() {
     return MAX_Y - FOOTER_HEIGHT;
 }
 
-size_t get_width() {
+size_t term_width() {
     return MAX_X - SIDEBAR_WIDTH;
 }
 
 // I/O
-char term_next() {
+char term_read_next() {
     char byte[1] = {0};
     ssize_t got = 0;
     while (1) {
@@ -49,24 +49,6 @@ char term_next() {
         }
     }
     return *byte;
-}
-
-int term_read(char* buffer, ssize_t bytes) {
-    if (!buffer || bytes == 0) return -1;
-
-    ssize_t got = -1;
-    ssize_t total = 0;
-    do {
-        got = read(STDIN_FILENO, buffer+total, bytes-total);
-        if (got == 0) 
-            return -1;
-        if (got > 0)
-            total += got;
-        if (got == -1 && errno != EINTR)
-            return -1;
-    } while (total < bytes);
-
-    return 0;
 }
 
 int term_write(const char* buffer, ssize_t bytes) {
@@ -126,23 +108,10 @@ int term_set_pos_with_offset(size_t col, size_t row) {
     return 0;
 }
 
-int term_draw_at(size_t x, size_t y, char* buffer) {
-    term_set_pos(x, y);
-    term_write(buffer, 1);
-    
-    return 0;
-}
-
 int term_print_esc(const char* esc) {
     if (term_write(esc, strlen(esc)) != 0)
         return -1;
 
-    return 0;
-}
-
-int term_clear() {
-    if (term_print_esc("\x1b[2J\x1b[H") != 0)
-        return -1;
     return 0;
 }
 

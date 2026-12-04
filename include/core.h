@@ -29,12 +29,12 @@ Coords core_move_down();
 void core_to_begin();
 
 Coords core_get_pos();
-size_t get_scroll_v();
-size_t get_scroll_h();
+size_t core_scroll_v();
+size_t core_scroll_h();
 
 void core_free();
-char* get_line(int l);
-size_t total_lines();
+char* core_line(int l);
+size_t core_total_lines();
 
 
 #endif

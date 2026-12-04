@@ -31,11 +31,11 @@ Coords core_get_pos() {
     return coords;
 }
 
-size_t get_scroll_v() {
+size_t core_scroll_v() {
     return doc.scroll_v;
 }
 
-size_t get_scroll_h() {
+size_t core_scroll_h() {
     return doc.scroll_h;
 }
 
@@ -372,11 +372,11 @@ void core_free() {
     doc.lines = NULL;
 }
 
-size_t total_lines() {
+size_t core_total_lines() {
     return vecsize(doc.lines);
 }
 
-char* get_line(int l) {
+char* core_line(int l) {
     Vector** line = vecat(doc.lines, l);
     return vecat(*line, 0);
 }
