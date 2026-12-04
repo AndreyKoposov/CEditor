@@ -284,15 +284,17 @@ int core_backspace() {
         // Переходим в позицию склейки строк
         doc.row--;
         doc.col = pos;
+
+        doc.dirty = 1;
     }
     else {
         if (doc.col > 0) {
             vecerase(line, doc.col-1);
             doc.col--;
+
+            doc.dirty = 1;
         }
     }
-
-    doc.dirty = 1;
 
     return 0;
 }
@@ -315,10 +317,14 @@ int core_delete() {
         vecerase(doc.lines, doc.row+1);
         // Освобождаем память от строки
         vecdes(next_line);
+
+        doc.dirty = 1;
     }
     else {
         if (doc.col < vecsize(line)-1) {
             vecerase(line, doc.col);
+
+            doc.dirty = 1;
         }
     }
 
@@ -332,6 +338,7 @@ void core_free() {
         vecdes(*line);
     }
     vecdes(doc.lines);
+    doc.lines = NULL;
 }
 
 size_t total_lines() {

@@ -32,7 +32,18 @@ size_t get_height() {
 // I/O
 char term_next() {
     char byte[1] = {0};
-    read(STDIN_FILENO, byte, 1);
+    ssize_t got = 0;
+    while (1) {
+        got = read(STDIN_FILENO, byte, 1);
+        if (got == 0) return -1;
+        if (got == 1) break;
+        if (got == -1) {
+            if (errno == EINTR) 
+                continue;
+            else
+                return -1;
+        }
+    }
     return *byte;
 }
 

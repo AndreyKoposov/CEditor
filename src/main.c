@@ -20,8 +20,10 @@ int term_draw_line(const char* line, size_t num, size_t y) {
     int total = snprintf(buffer, 5, "%zu", num);
     term_set_pos(0, y);
 
+    // Включаем серый цвет шрифта
     term_print_esc("\x1b[90;40m");
     term_write(buffer, total);
+    // Сбрасываем цвет
     term_print_esc("\x1b[0m");
 
     term_set_pos_with_offset(0, y);
@@ -33,8 +35,10 @@ int term_draw_line(const char* line, size_t num, size_t y) {
 }
 
 int render() {
+    term_clear();
     Coords coords = core_get_pos();
     size_t screen_row = coords.row - get_scroll_v();
+    // Прячем курсор
     term_print_esc("\x1b[?25l");
     term_print_esc("\x1b[H");  
     // Временное решение отрисовки
@@ -46,6 +50,7 @@ int render() {
         counter++;
     }
     term_set_pos_with_offset(coords.col, screen_row);
+    // Показываем курсор
     term_print_esc("\x1b[?25h");
     return 0;
 }
@@ -87,16 +92,14 @@ int main(int argc, char* argv[]) {
     if (term_to_raw() == -1)
         return -1;
 
-    render();
     core_to_begin();
+    render();
 
     // Главный цикл
     char byte;
     while (1) {
         // Чтение первого байта
         byte = term_next();
-        // Отрисовка кадра
-        // TODO
         // Escape
         if (byte == '\x1b') {
             // Чтение следующего байта
@@ -109,16 +112,24 @@ int main(int argc, char* argv[]) {
             int code;
             switch (byte = term_next())
             {
-                // Scroll
+                // Mouse
                 case '<':
                     code = (term_next() - '0') * 10 + (term_next() - '0');
+                    // ПРоматываем до конца esc последовательности
                     while (byte != 'M')
                         byte = term_next();
+                    // Скролл вверх
                     if (code == 64)
-                        core_scroll_up();
+                        coords = core_move_up();
+                    // Скролл вниз
                     if (code == 65)
+                        coords = core_move_down();
+
+                    if (coords.row - get_scroll_v() <= 0)
+                        core_scroll_up();
+                    if (coords.row - get_scroll_v() >= get_height())
                         core_scroll_down();
-                    term_clear();
+
                     render();
                     break;
                 // Delete
@@ -133,22 +144,26 @@ int main(int argc, char* argv[]) {
                 // UP 
                 case 'A':
                     coords = core_move_up();
-                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
+                    if (coords.row - get_scroll_v() <= 0)
+                        core_scroll_up();
+                    render();
                     break;
                 // DOWN 
                 case 'B':
                     coords = core_move_down();
-                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
+                    if (coords.row - get_scroll_v() >= get_height())
+                        core_scroll_down();
+                    render();
                     break;
                 // RIGHT
                 case 'C':
                     coords = core_move_right();
-                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
+                    render();
                     break;
                 // LEFT
                 case 'D':
                     coords = core_move_left();
-                    term_set_pos_with_offset(coords.col, coords.row - get_scroll_v());
+                    render();
                     break;
                 
                 default:
@@ -172,13 +187,11 @@ int main(int argc, char* argv[]) {
         // Backspace
         else if (byte == 0x7F || byte == 0x08) {
             core_backspace();
-            term_clear();
             render();
         }
         // Enter
         else if (byte == 0x0D || byte == 0x0A) {
             core_insert_newline();
-            term_clear();
             render();
         }
         // TAB
