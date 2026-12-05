@@ -1,4 +1,4 @@
-#include <regex.h>
+#include <string.h>
 #include <ctype.h>
 
 #include "cstructsv2/structs/btree.h"
@@ -33,19 +33,27 @@ static char* _operators[] = {
     "+", "-", "*", "/", "=", "==", "->", ".", "%"
 };
 
-// Sets
-static BTree* key_words = NULL;
-static BTree* types = NULL;
-static BTree* puncts = NULL;
-static BTree* preproc = NULL;
-static BTree* operators = NULL;
 
 typedef enum lexer_state {
     NORMAL, IN_COMMENT
 } State;
 
-static State prev_state = NORMAL;
-static BTree* key_words;
+// static State prev_state = NORMAL;
+
+uint32_t _get_cp(Vector* cells, size_t i) {
+    if (i >= vecsize(cells)) return 0;
+
+    Cell cell = *(Cell*)vecat(cells, i);
+    return cell.code_point;
+}
+
+bool _contains(char* arr[], size_t len, char* str) {
+    for (size_t i = 0; i < len; i++) {
+        if (strcmp(arr[i], str) == 0)
+            return true;
+    }
+    return false;
+}
 
 Vector* lexer_parse_line(Vector* cells) {
     Vector* tokens = vector(sizeof(Token), NULL, NULL);
@@ -53,41 +61,119 @@ Vector* lexer_parse_line(Vector* cells) {
     Token token = {0};
     Vector* string = vector(sizeof(char), NULL, NULL);
     for (size_t i = 0; i < vecsize(cells); i++) {
+        veccle(string);
+        token.start = 0;
+        token.end = 0;
+
         Cell cell = *(Cell*)vecat(cells, i);
         uint32_t cp = cell.code_point;
 
-        if (cp == ' ') {
+        // Конец строки
+        if (cp == '\0') {
+            break;
+        }
+        // Пробел
+        else if (cp == ' ') {
             token.type = T_WHITESPACE;
             token.start = i;
             token.end = i;
         }
-        else if (isalpha(cp)) {
-            int start = i;
+        // Буква
+        else if (isalpha(cp) || cp == '_' || cp == '#') {
+            token.start = i;
+            // Читаем, пока не наткнемся на символ, который не буква и не цифра
             while (isalpha(cp) || isdigit(cp)) {
                 vecpush(string, &cp);
                 i++;
+                if (i >= vecsize(cells)) break;
+                cp = _get_cp(cells, i);
             }
-            int end = i-1;
-
+            token.end = --i;
+            char terminator = '\0';
+            vecpush(string, &terminator);
             
+            char* str_begin = vecat(string, 0);
+            if (_contains(_key_words, 33, str_begin)) token.type = T_KEYWORD;
+            else 
+            if (_contains(_preproc, 7, str_begin)) token.type = T_PREPROC;
+            else 
+            if (_contains(_types, 10, str_begin)) token.type = T_TYPE;
+            else token.type = T_IDENT;
         }
+        // Число
+        else if (isdigit(cp)) {
+            token.start = i;
+            // Читаем, пока не наткнемся на символ, который не цифра
+            while (isdigit(cp) || isalpha(cp) || cp == '.') {
+                i++;
+                if (i >= vecsize(cells)) break;
+                cp = _get_cp(cells, i);
+            }
+            token.end = i-1;
+            token.type = T_NUMBER;
+        }
+        // Строка
+        else if (cp == '"') {
+            token.start = i;
+            do {
+                i++;
+                if (i >= vecsize(cells)) break;
+                cp = _get_cp(cells, i);
+            } while (cp != '"');
+            token.end = i;
+            token.type = T_STRING;
+        }
+        // Символ
+        else if (cp == '\'') {
+            token.start = i;
+            do {
+                i++;
+                if (i >= vecsize(cells)) break;
+                cp = _get_cp(cells, i);
+            } while (cp != '"');
+            token.end = i;
+            token.type = T_CHAR;
+        }
+        // Комментарии
+        else if (cp == '/' && _get_cp(cells, i+1) == '/') {
+            token.start = i;
+            token.end = vecsize(cells)-1;
+            token.type = T_COMMENT_LINE;
+            break;
+        }
+        // Прочее
+        else {
+            token.start = i;
+            char buf[2] = { cp, '\0' };
+            // Оператор
+            if (_contains(_operators, sizeof(_operators), buf)) {
+                token.type = T_OPERATOR;
+                if (_get_cp(cells, i+1) == '=' ||
+                    _get_cp(cells, i+1) == '>') {
+                    token.end = i+1;
+                    i++;
+                }
+                else {
+                    token.end = i;
+                }
 
+            }
+            // Пунктуация
+            else if (_contains(_puncts, sizeof(_puncts), buf)) {
+                token.start = i;
+                token.end = i;
+                token.type = T_PUNCT;
+            }
+            // Ошибка
+            else {
+                token.start = i;
+                token.end = i;
+                token.type = T_ERROR;
+            }
+        }
         vecpush(tokens, &token);
     }
-    regfree(&re);
+    vecdes(string);
 
     return tokens;
-}
-
-void lexer_init() {
-    key_words = btreefromarr(_key_words, sizeof(_key_words), 
-                             sizeof(char*), comparator_string, NULL);
-    types = btreefromarr(_types, sizeof(_types), 
-                             sizeof(char*), comparator_string, NULL);
-    puncts = btreefromarr(_puncts, sizeof(_puncts), 
-                             sizeof(char*), comparator_string, NULL);
-    preproc = btreefromarr(_preproc, sizeof(_preproc), 
-                             sizeof(char*), comparator_string, NULL);
-    operators = btreefromarr(_operators, sizeof(_operators), 
-                             sizeof(char*), comparator_string, NULL);
 }
