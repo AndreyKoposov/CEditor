@@ -1,0 +1,24 @@
+#ifndef LEXER_H
+#define LEXER_H
+
+#include <stddef.h>
+
+#include "cstructsv2/structs/vector.h"
+
+
+typedef enum token_type {
+    T_KEYWORD, T_TYPE, T_INDENT, T_NUMBER, T_STRING, T_CHAR, 
+    T_COMMENT_LINE, T_COMMENT_BLOCK, T_PREPROC, T_OPERATOR,
+    T_PUNCT, T_WHITESPACE, T_ERROR
+} TokenType;
+
+typedef struct token {
+    TokenType type;
+    size_t start;
+    size_t end;
+} Token;
+
+Vector* lexer_parse_line(Vector* cells);
+
+
+#endif

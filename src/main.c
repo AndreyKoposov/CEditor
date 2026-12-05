@@ -137,7 +137,6 @@ int main(int argc, char* argv[]) {
         }
         // Quit
         else if (byte == CTRL_Q) {
-            term_quit_raw();
             return 0;
         }
         // Copy

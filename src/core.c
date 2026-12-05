@@ -197,7 +197,7 @@ int core_load(const char* path) {
     Vector* lines = vector(sizeof(Vector*), NULL, NULL);
     // Загружаем построчно
     char next = 0;
-    Cell terminator = {'\0', NONE, NONE};
+    Cell terminator = {'\0', C_NONE, C_NONE};
     Vector* buffer = vector(sizeof(Cell), NULL, NULL);
     while (1) {
         next = getc(f);
@@ -309,7 +309,7 @@ int core_insert_char(uint32_t c) {
         core_insert_newline();
     else {
         Vector* line = _get_current_line();
-        Cell cell = {c, NONE, NONE};
+        Cell cell = {c, C_NONE, C_NONE};
         vecinsert(line, doc.col, &cell);
         doc.col++;
     }
