@@ -227,7 +227,7 @@ int core_load(const char* path) {
             else {
                 for (size_t i = 0; i < to_read; i++)
                     getc(f);
-                cell.code_point = 0;
+                cell.code_point = 0xFFFD;
             }
             vecpush(buffer, &cell);
         }

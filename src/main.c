@@ -182,7 +182,7 @@ int main(int argc, char* argv[]) {
             else {
                 for (size_t i = 0; i < to_read; i++)
                     term_read_next();
-                core_insert_char(0);
+                core_insert_char(0xFFFD);
             }
 
             Coords coords = core_get_pos();

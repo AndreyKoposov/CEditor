@@ -33,7 +33,7 @@ void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {
     // Позиция печати строки
     term_set_pos_with_offset(0, line_pos_y);
     // Если строка за пределами терминала - ничего не печатаем
-    size_t line_len = vecsize(line);
+    size_t line_len = vecsize(line)-1;
     if (core_scroll_h() >= line_len) {
         // Очищаем хвост строки
         term_print_esc("\x1b[K");
@@ -45,7 +45,7 @@ void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {
         line_width = term_width();
     // Печатаем строку посимвольно
     for (size_t i = 0; i < line_width; i++) {
-        Cell* cell = vecat(line, i);
+        Cell* cell = vecat(line, i + core_scroll_h());
         if (cell->code_point == '\0')
             break;
         else
