@@ -167,6 +167,7 @@ int main(int argc, char* argv[]) {
         else {
             core_insert_char(byte);
             Coords coords = core_get_pos();
+            // Если печатаем за границу терминала - скроллим вправо
             if (coords.col >= term_width() + core_scroll_h())
                 core_scroll_right();
         }

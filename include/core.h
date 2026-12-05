@@ -1,6 +1,9 @@
 #ifndef CORE_H
 #define CORE_H
 
+#include "cstructsv2/structs/vector.h"
+#include "cell.h"
+
 
 typedef struct document Document;
 
@@ -13,7 +16,7 @@ int core_load(const char* path);
 int core_save();
 
 int core_insert_newline();
-int core_insert_char(char c);
+int core_insert_char(uint32_t c);
 int core_backspace();
 int core_delete();
 
@@ -33,7 +36,7 @@ size_t core_scroll_v();
 size_t core_scroll_h();
 
 void core_free();
-char* core_line(int l);
+Vector* core_line(int l);
 size_t core_total_lines();
 const char* core_filename();
 

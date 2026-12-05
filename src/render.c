@@ -2,12 +2,20 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "cstructsv2/structs/vector.h"
+
 #include "render.h"
 #include "core.h"
 #include "terminal.h"
+#include "cell.h"
 
 
-void _draw_line(const char* line, size_t line_num, size_t line_pos_y) {
+void _draw_cell(Cell cell) {
+    char buffer[1] = {cell.code_point};
+    term_write(buffer, sizeof(buffer));
+}
+
+void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {
     // Печатаем номер строки
     char buffer[32];
     int total = snprintf(buffer, sizeof(buffer), "%*zu", (int)term_sidebar_width()-1, line_num+1);
@@ -21,7 +29,7 @@ void _draw_line(const char* line, size_t line_num, size_t line_pos_y) {
     // Позиция печати строки
     term_set_pos_with_offset(0, line_pos_y);
     // Если строка за пределами терминала - ничего не печатаем
-    size_t line_len = strlen(line);
+    size_t line_len = vecsize(line);
     if (core_scroll_h() >= line_len) {
         // Очищаем хвост строки
         term_print_esc("\x1b[K");
@@ -31,8 +39,15 @@ void _draw_line(const char* line, size_t line_num, size_t line_pos_y) {
     size_t line_width = line_len - core_scroll_h();
     if (line_width > term_width())
         line_width = term_width();
-    // Печатаем строку
-    term_write(line + core_scroll_h(), line_width);
+    // Печатаем строку посимвольно
+    for (size_t i = 0; i < line_width; i++) {
+        Cell* cell = vecat(line, i);
+        if (cell->code_point == '\0')
+            break;
+        else
+            _draw_cell(*cell);
+    }
+    //term_write(line + core_scroll_h(), line_width);
     // Очищаем хвост строки
     term_print_esc("\x1b[K");
 
@@ -57,7 +72,7 @@ void render() {
     size_t line_pos = 0;
     for (size_t i = core_scroll_v(); i < core_scroll_v() + term_height(); i++) {
         if (i >= core_total_lines()) break;
-        char* line = core_line(i);
+        Vector* line = core_line(i);
         _draw_line(line, i, line_pos);
         line_pos++;
     }
