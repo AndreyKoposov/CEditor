@@ -82,7 +82,7 @@ Vector* lexer_parse_line(Vector* cells) {
         else if (isalpha(cp) || cp == '_' || cp == '#') {
             token.start = i;
             // Читаем, пока не наткнемся на символ, который не буква и не цифра
-            while (isalpha(cp) || isdigit(cp)) {
+            while (isalpha(cp) || isdigit(cp) || cp == '_') {
                 vecpush(string, &cp);
                 i++;
                 if (i >= vecsize(cells)) break;
@@ -109,7 +109,7 @@ Vector* lexer_parse_line(Vector* cells) {
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
             }
-            token.end = i-1;
+            token.end = --i;
             token.type = T_NUMBER;
         }
         // Строка
@@ -137,16 +137,17 @@ Vector* lexer_parse_line(Vector* cells) {
         // Комментарии
         else if (cp == '/' && _get_cp(cells, i+1) == '/') {
             token.start = i;
-            token.end = vecsize(cells)-1;
+            token.end = vecsize(cells)-2;
             token.type = T_COMMENT_LINE;
+            vecpush(tokens, &token);
             break;
         }
         // Прочее
         else {
-            token.start = i;
             char buf[2] = { cp, '\0' };
             // Оператор
-            if (_contains(_operators, sizeof(_operators), buf)) {
+            if (_contains(_operators, 9, buf)) {
+                token.start = i;
                 token.type = T_OPERATOR;
                 if (_get_cp(cells, i+1) == '=' ||
                     _get_cp(cells, i+1) == '>') {
@@ -159,7 +160,7 @@ Vector* lexer_parse_line(Vector* cells) {
 
             }
             // Пунктуация
-            else if (_contains(_puncts, sizeof(_puncts), buf)) {
+            else if (_contains(_puncts, 8, buf)) {
                 token.start = i;
                 token.end = i;
                 token.type = T_PUNCT;

@@ -18,6 +18,11 @@ int main() {
 
     if (!CU_add_test(lexerS, "Test 1", test_1)) cleanup();
     if (!CU_add_test(lexerS, "Test 2", test_2)) cleanup();
+    if (!CU_add_test(lexerS, "Test 3", test_3)) cleanup();
+    if (!CU_add_test(lexerS, "Test 4", test_4)) cleanup();
+    if (!CU_add_test(lexerS, "Test 5", test_5)) cleanup();
+    if (!CU_add_test(lexerS, "Test 6", test_6)) cleanup();
+    if (!CU_add_test(lexerS, "Test 7", test_7)) cleanup();
 
     CU_basic_set_mode(CU_BRM_VERBOSE);
     CU_basic_run_tests();
