@@ -9,6 +9,7 @@
 #include "terminal.h"
 #include "core.h"
 #include "render.h"
+#include "utf8.h"
 
 #define CTRL_Q 0x11
 #define CTRL_C 0x03
@@ -165,8 +166,34 @@ int main(int argc, char* argv[]) {
         }
         // Default character
         else {
-            core_insert_char(byte);
+            size_t to_read = utf8_extra_bytes(byte);
+
+            // ASCII
+            if (to_read == 0) {
+                core_insert_char(byte);
+
+                // Автодополнение
+                if (byte == '{') core_insert_char('}');
+                if (byte == '[') core_insert_char(']');
+                if (byte == '(') core_insert_char(')');
+                if (byte == '"') core_insert_char('"');
+                if (byte == '\'') core_insert_char('\'');
+            }
+            // 2 Bytes
+            else if (to_read == 1) {
+                char second = term_read_next();
+                uint32_t cp = utf8_decode(byte, second);
+                core_insert_char(cp);
+            }
+            // >2 Bytes
+            else {
+                for (size_t i = 0; i < to_read; i++)
+                    term_read_next();
+                core_insert_char(0xFFFD);
+            }
+
             Coords coords = core_get_pos();
+            // Если печатаем за границу терминала - скроллим вправо
             if (coords.col >= term_width() + core_scroll_h())
                 core_scroll_right();
         }

@@ -2,7 +2,8 @@
 #include <stdlib.h>
 
 #include "core.h"
-#include "cstructsv2/structs/vector.h"
+#include "cell.h"
+#include "utf8.h"
 
 #define MAX_FILE_SIZE 1024*1024
 
@@ -196,21 +197,40 @@ int core_load(const char* path) {
     Vector* lines = vector(sizeof(Vector*), NULL, NULL);
     // Загружаем построчно
     char next = 0;
-    char termintaor = '\0';
-    Vector* buffer = vector(sizeof(char), NULL, NULL);
+    Cell terminator = {'\0', NONE, NONE};
+    Vector* buffer = vector(sizeof(Cell), NULL, NULL);
     while (1) {
         next = getc(f);
+
         if (next == '\n' || next == EOF) {
             // Конец строки
-            vecpush(buffer, &termintaor);
+            vecpush(buffer, &terminator);
             // Новая строка
             Vector* new_line = vecclone(buffer);
             vecpush(lines, &new_line);
             // Очистка
             veccle(buffer);
         }
-        else
-            vecpush(buffer, &next);
+        else {
+            Cell cell;
+            size_t to_read = utf8_extra_bytes(next);
+            // ASCII
+            if (to_read == 0) {
+                cell.code_point = next;
+            }
+            // 2 Bytes
+            else if (to_read == 1) {
+                char second = getc(f);
+                cell.code_point = utf8_decode(next, second);
+            }
+            // >2 Bytes
+            else {
+                for (size_t i = 0; i < to_read; i++)
+                    getc(f);
+                cell.code_point = 0xFFFD;
+            }
+            vecpush(buffer, &cell);
+        }
         if (next == EOF)
             break;
     }
@@ -243,8 +263,13 @@ int core_save() {
         Vector** line = vecat(doc.lines, i);
         // Проходим по всем символам не включая '\0'
         for (size_t j = 0; j < vecsize(*line)-1; j++) {
-            char* next = vecat(*line, j);
-            putc(*next, f);
+            Cell* next = vecat(*line, j);
+
+            char buffer[2] = {0};
+            size_t to_put = utf8_encode((*next).code_point, buffer);
+            putc(buffer[0], f);
+            if (to_put == 2)
+                putc(buffer[1], f);
         }
         if (i < vecsize(doc.lines)-1)
             putc('\n', f);
@@ -259,11 +284,11 @@ int core_save() {
 // Mutations
 int core_insert_newline() {
     Vector* line = _get_current_line();
-    Vector* newline = vector(sizeof(char), NULL, NULL);
+    Vector* newline = vector(sizeof(Cell), NULL, NULL);
 
     // Переносим символы в новую строку
     for (size_t i = doc.col; i < vecsize(line); i++) {
-        char* c = vecat(line, i);
+        Cell* c = vecat(line, i);
         vecpush(newline, c);
     }
     // Удаляем скопированные элементы из текущей строки
@@ -279,12 +304,13 @@ int core_insert_newline() {
     return 0;
 }
 
-int core_insert_char(char c) {
+int core_insert_char(uint32_t c) {
     if (c == '\n') 
         core_insert_newline();
     else {
         Vector* line = _get_current_line();
-        vecinsert(line, doc.col, &c);
+        Cell cell = {c, NONE, NONE};
+        vecinsert(line, doc.col, &cell);
         doc.col++;
     }
 
@@ -305,7 +331,7 @@ int core_backspace() {
         size_t pos = vecsize(prev_line);
         // Переносим символы из текущей строки в предыдущую
         for (size_t i = 0; i < vecsize(line); i++) {
-            char* c = vecat(line, i);
+            Cell* c = vecat(line, i);
             vecpush(prev_line, c);
         }
         // Удаляем строку из документа
@@ -341,7 +367,7 @@ int core_delete() {
         vecpop(line, NULL);
         // Переносим символы из следующей строки в текущую
         for (size_t i = 0; i < vecsize(next_line); i++) {
-            char* c = vecat(next_line, i);
+            Cell* c = vecat(next_line, i);
             vecpush(line, c);
         }
         // Удаляем строку из документа
@@ -376,9 +402,9 @@ size_t core_total_lines() {
     return vecsize(doc.lines);
 }
 
-char* core_line(int l) {
+Vector* core_line(int l) {
     Vector** line = vecat(doc.lines, l);
-    return vecat(*line, 0);
+    return *line;
 }
 
 const char* core_filename() {
