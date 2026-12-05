@@ -166,11 +166,18 @@ int main(int argc, char* argv[]) {
         }
         // Default character
         else {
-            size_t to_read = utf8_len(byte);
+            size_t to_read = utf8_extra_bytes(byte);
 
             // ASCII
             if (to_read == 0) {
                 core_insert_char(byte);
+
+                // Автодополнение
+                if (byte == '{') core_insert_char('}');
+                if (byte == '[') core_insert_char(']');
+                if (byte == '(') core_insert_char(')');
+                if (byte == '"') core_insert_char('"');
+                if (byte == '\'') core_insert_char('\'');
             }
             // 2 Bytes
             else if (to_read == 1) {

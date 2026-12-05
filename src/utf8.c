@@ -1,7 +1,7 @@
 #include "utf8.h"
 
 
-size_t utf8_len(char byte) {
+size_t utf8_extra_bytes(char byte) {
     if ((byte & 0x80) == 0)
         return 0;
     else if ((byte & 0xE0) == 0xC0)

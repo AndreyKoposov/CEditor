@@ -213,7 +213,7 @@ int core_load(const char* path) {
         }
         else {
             Cell cell;
-            size_t to_read = utf8_len(next);
+            size_t to_read = utf8_extra_bytes(next);
             // ASCII
             if (to_read == 0) {
                 cell.code_point = next;
