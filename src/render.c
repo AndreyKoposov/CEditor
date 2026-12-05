@@ -8,11 +8,15 @@
 #include "core.h"
 #include "terminal.h"
 #include "cell.h"
+#include "utf8.h"
 
 
 void _draw_cell(Cell cell) {
-    char buffer[1] = {cell.code_point};
-    term_write(buffer, sizeof(buffer));
+    char buffer[2] = {0};
+    size_t to_put = utf8_encode(cell.code_point, buffer);
+    term_write(buffer, 1);
+    if (to_put == 2)
+        term_write(buffer+1, 1);
 }
 
 void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {

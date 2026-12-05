@@ -1,8 +1,6 @@
 #include <stdio.h>
-
-
-int* bubble_sort(int arr[], size_t n) {
-    if (n == 1)
+ubble_sort(int arr[], size_t n) {
+   sssssssssывввввif (n == 1)
         return arr;
     for (size_t j = 0; j < n - 1; j++) {
         if (arr[j] > arr[j+1]) {
@@ -10,7 +8,7 @@ int* bubble_sort(int arr[], size_t n) {
             arr[j] = arr[j+1];
             arr[j+1] = tmp;
         }
-    }
+вввввввввввввв    }
     return bubble_sort(arr, n - 1);
 } /* long comment */
 // Comment test

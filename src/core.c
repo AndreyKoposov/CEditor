@@ -3,6 +3,7 @@
 
 #include "core.h"
 #include "cell.h"
+#include "utf8.h"
 
 #define MAX_FILE_SIZE 1024*1024
 
@@ -212,13 +213,21 @@ int core_load(const char* path) {
         }
         else {
             Cell cell;
-            // utf8
-            if ((next & 0xC0) == 0xC0) {
-                // TODO
-            }
+            size_t to_read = utf8_len(next);
             // ASCII
-            else {
+            if (to_read == 0) {
                 cell.code_point = next;
+            }
+            // 2 Bytes
+            else if (to_read == 1) {
+                char second = getc(f);
+                cell.code_point = utf8_decode(next, second);
+            }
+            // >2 Bytes
+            else {
+                for (size_t i = 0; i < to_read; i++)
+                    getc(f);
+                cell.code_point = 0;
             }
             vecpush(buffer, &cell);
         }
@@ -255,7 +264,12 @@ int core_save() {
         // Проходим по всем символам не включая '\0'
         for (size_t j = 0; j < vecsize(*line)-1; j++) {
             Cell* next = vecat(*line, j);
-            putc((*next).code_point, f);
+
+            char buffer[2] = {0};
+            size_t to_put = utf8_encode((*next).code_point, buffer);
+            putc(buffer[0], f);
+            if (to_put == 2)
+                putc(buffer[1], f);
         }
         if (i < vecsize(doc.lines)-1)
             putc('\n', f);
