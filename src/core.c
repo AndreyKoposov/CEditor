@@ -389,6 +389,23 @@ int core_delete() {
     return 0;
 }
 
+int core_swap(int dir) {
+    Vector* line = _get_current_line();
+
+    if (dir == 1 && doc.row > 0) {
+        Vector** prev_line = vecat(doc.lines, doc.row-1);
+        vecswp(line, *prev_line);
+        core_move_up();
+    }
+    if (dir == 0 && doc.row < vecsize(doc.lines)-1) {
+        Vector** next_line = vecat(doc.lines, doc.row+1);
+        vecswp(line, *next_line);
+        core_move_down();
+    }
+
+    return 0;
+}
+
 // Utils
 void core_free() {
     for (size_t i = 0; i < vecsize(doc.lines); i++) {

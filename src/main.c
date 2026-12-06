@@ -66,6 +66,28 @@ int _parse_mouse(int*b, int* x, int* y) {
     return 0;
 }
 
+void _modifiers() {
+    // Пропускаем ;
+    term_read_next();
+    char byte = term_read_next();
+    switch (byte)
+    {
+    // ALT
+    case '3':
+        byte = term_read_next();
+        // UP
+        if (byte == 'A')
+            core_swap(1);
+        // DOWN
+        if (byte == 'B')
+            core_swap(0);
+        break;
+    
+    default:
+        break;
+    }
+}
+
 void sig_handler(int signum) {
     term_quit_raw();
     _exit(128 + signum);
@@ -179,6 +201,10 @@ int main(int argc, char* argv[]) {
                     if (byte == '~') {
                         core_delete();
                     }
+                    break;
+                // Modifiers
+                case '1':
+                    _modifiers();
                     break;
                 // UP 
                 case 'A':

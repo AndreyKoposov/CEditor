@@ -21,6 +21,7 @@ int core_insert_newline();
 int core_insert_char(uint32_t c);
 int core_backspace();
 int core_delete();
+int core_swap(int dir);
 
 void core_scroll_up();
 void core_scroll_down();
