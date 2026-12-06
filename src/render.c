@@ -11,12 +11,45 @@
 #include "utf8.h"
 
 
+void _draw_color(Color color) {
+    switch (color)
+    {
+    case C_BLUE:
+        term_print_esc("\x1b[94;40m");
+        break;
+    case C_MAGENTA:
+        term_print_esc("\x1b[35;40m");
+        break;
+    case C_CYAN:
+        term_print_esc("\x1b[36;40m");
+        break;
+    case C_RED:
+        term_print_esc("\x1b[31;40m");
+        break;
+    case C_GREEN:
+        term_print_esc("\x1b[32;40m");
+        break;
+    case C_YELLOW:
+        term_print_esc("\x1b[33;40m");
+        break;
+    
+    default:
+        term_print_esc("\x1b[0m");
+        break;
+    }
+}
+
 void _draw_cell(Cell cell) {
     char buffer[2] = {0};
     size_t to_put = utf8_encode(cell.code_point, buffer);
+
+    _draw_color(cell.fg);
+
     term_write(buffer, 1);
     if (to_put == 2)
         term_write(buffer+1, 1);
+
+    term_print_esc("\x1b[0m");
 }
 
 void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {

@@ -5,7 +5,8 @@
 
 
 typedef enum color {
-    C_NONE, C_WHITE, C_BLACK
+    C_NONE, C_BLUE, C_MAGENTA, C_RED,
+    C_GREEN, C_CYAN, C_YELLOW
 } Color;
 
 typedef struct cell {

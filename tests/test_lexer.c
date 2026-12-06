@@ -283,3 +283,98 @@ void test_7(void) {
     vecdes(cells);
     vecdes(tokens);
 }
+
+void test_8(void) {
+    // Arrange
+    //#include <stdio.h>
+    Vector* cells = vector(sizeof(Cell), NULL, NULL);
+    char* str = "#include <stdio.h>";
+    for (size_t i = 0; i < strlen(str); i++) {
+        Cell cell = {str[i], C_NONE, C_NONE};
+        vecpush(cells, &cell);
+    }
+    Cell cell = {'\0', C_NONE, C_NONE};
+    vecpush(cells, &cell);
+
+    // Act
+    Vector* tokens = lexer_parse_line(cells);
+
+    // Assert
+    CU_ASSERT_PTR_NOT_NULL_FATAL(tokens);
+    CU_ASSERT_EQUAL(vecsize(tokens), 7);
+
+    Token token1 = *(Token*)vecat(tokens, 0);
+    Token token2 = *(Token*)vecat(tokens, 1);
+    Token token3 = *(Token*)vecat(tokens, 2);
+
+    CU_ASSERT_EQUAL(token1.start, 0);
+    CU_ASSERT_EQUAL(token1.end, 7);
+    CU_ASSERT_EQUAL(token1.type, T_PREPROC);
+
+    CU_ASSERT_EQUAL(token2.start, 8);
+    CU_ASSERT_EQUAL(token2.end, 8);
+    CU_ASSERT_EQUAL(token2.type, T_WHITESPACE);
+
+    CU_ASSERT_EQUAL(token3.start, 9);
+    CU_ASSERT_EQUAL(token3.end, 9);
+    CU_ASSERT_EQUAL(token3.type, T_OPERATOR);
+
+    // Clean
+    vecdes(cells);
+    vecdes(tokens);
+}
+
+void test_9(void) {
+    // Arrange
+    //#include <stdio.h>
+    Vector* cells = vector(sizeof(Cell), NULL, NULL);
+    char* str = "    printf(\"Hello, world!\");";
+    for (size_t i = 0; i < strlen(str); i++) {
+        Cell cell = {str[i], C_NONE, C_NONE};
+        vecpush(cells, &cell);
+    }
+    Cell cell = {'\0', C_NONE, C_NONE};
+    vecpush(cells, &cell);
+
+    // Act
+    Vector* tokens = lexer_parse_line(cells);
+
+    // Assert
+    CU_ASSERT_PTR_NOT_NULL_FATAL(tokens);
+    CU_ASSERT_EQUAL(vecsize(tokens), 9);
+
+    Token token1 = *(Token*)vecat(tokens, 0);
+    Token token2 = *(Token*)vecat(tokens, 4);
+    Token token3 = *(Token*)vecat(tokens, 5);
+    Token token4 = *(Token*)vecat(tokens, 6);
+    Token token5 = *(Token*)vecat(tokens, 7);
+    Token token6 = *(Token*)vecat(tokens, 8);
+
+    CU_ASSERT_EQUAL(token1.start, 0);
+    CU_ASSERT_EQUAL(token1.end, 0);
+    CU_ASSERT_EQUAL(token1.type, T_WHITESPACE);
+
+    CU_ASSERT_EQUAL(token2.start, 4);
+    CU_ASSERT_EQUAL(token2.end, 9);
+    CU_ASSERT_EQUAL(token2.type, T_IDENT);
+
+    CU_ASSERT_EQUAL(token3.start, 10);
+    CU_ASSERT_EQUAL(token3.end, 10);
+    CU_ASSERT_EQUAL(token3.type, T_PUNCT);
+
+    CU_ASSERT_EQUAL(token4.start, 11);
+    CU_ASSERT_EQUAL(token4.end, 25);
+    CU_ASSERT_EQUAL(token4.type, T_STRING);
+
+    CU_ASSERT_EQUAL(token5.start, 26);
+    CU_ASSERT_EQUAL(token5.end, 26);
+    CU_ASSERT_EQUAL(token5.type, T_PUNCT);
+
+    CU_ASSERT_EQUAL(token6.start, 27);
+    CU_ASSERT_EQUAL(token6.end, 27);
+    CU_ASSERT_EQUAL(token6.type, T_PUNCT);
+
+    // Clean
+    vecdes(cells);
+    vecdes(tokens);
+}

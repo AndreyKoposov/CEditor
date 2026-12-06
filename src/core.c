@@ -4,6 +4,7 @@
 #include "core.h"
 #include "cell.h"
 #include "utf8.h"
+#include "lexer.h"
 
 #define MAX_FILE_SIZE 1024*1024
 
@@ -212,7 +213,7 @@ int core_load(const char* path) {
             veccle(buffer);
         }
         else {
-            Cell cell;
+            Cell cell = {0};
             size_t to_read = utf8_extra_bytes(next);
             // ASCII
             if (to_read == 0) {
@@ -404,6 +405,18 @@ size_t core_total_lines() {
 
 Vector* core_line(int l) {
     Vector** line = vecat(doc.lines, l);
+    Vector* tokens = lexer_parse_line(*line);
+
+    for (size_t i = 0; i < vecsize(tokens); i++) {
+        Token token = *(Token*)vecat(tokens, i);
+        Color color = lexer_get_color(token.type);
+        for (size_t j = token.start; j <= token.end && j < vecsize(*line); j++) {
+            Cell* cell = vecat(*line, j);
+            cell->fg = color;
+        }
+    }
+    vecdes(tokens);
+
     return *line;
 }
 

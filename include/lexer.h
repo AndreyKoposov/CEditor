@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+#include "cell.h"
 #include "cstructsv2/structs/vector.h"
 
 
@@ -18,6 +19,7 @@ typedef struct token {
     size_t end;
 } Token;
 
+Color lexer_get_color(TokenType type);
 Vector* lexer_parse_line(Vector* cells);
 
 

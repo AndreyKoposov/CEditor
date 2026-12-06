@@ -30,7 +30,7 @@ static char* _preproc[] = {
 };
 
 static char* _operators[] = {
-    "+", "-", "*", "/", "=", "==", "->", ".", "%"
+    "+", "-", "*", "/", "=", "==", "->", ".", "%", "<", ">", "&", "&&", "|", "||"
 };
 
 
@@ -53,6 +53,25 @@ bool _contains(char* arr[], size_t len, char* str) {
             return true;
     }
     return false;
+}
+
+Color lexer_get_color(TokenType type) {
+    if (type == T_CHAR || type == T_STRING)
+        return C_YELLOW;
+    else if (type == T_COMMENT_LINE || type == T_COMMENT_BLOCK)
+        return C_GREEN;
+    else if (type == T_KEYWORD || type == T_TYPE)
+        return C_BLUE;
+    else if (type == T_PUNCT || type == T_OPERATOR)
+        return C_CYAN;
+    else if (type == T_PREPROC)
+        return C_MAGENTA;
+    else if (type == T_ERROR)
+        return C_RED;
+    else if (type == T_IDENT || type == T_NUMBER)
+        return C_NONE;
+    else
+        return C_NONE;
 }
 
 Vector* lexer_parse_line(Vector* cells) {
@@ -82,12 +101,12 @@ Vector* lexer_parse_line(Vector* cells) {
         else if (isalpha(cp) || cp == '_' || cp == '#') {
             token.start = i;
             // Читаем, пока не наткнемся на символ, который не буква и не цифра
-            while (isalpha(cp) || isdigit(cp) || cp == '_') {
+            do {
                 vecpush(string, &cp);
                 i++;
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
-            }
+            } while (isalpha(cp) || isdigit(cp) || cp == '_');
             token.end = --i;
             char terminator = '\0';
             vecpush(string, &terminator);
@@ -104,11 +123,11 @@ Vector* lexer_parse_line(Vector* cells) {
         else if (isdigit(cp)) {
             token.start = i;
             // Читаем, пока не наткнемся на символ, который не цифра
-            while (isdigit(cp) || isalpha(cp) || cp == '.') {
+            do {
                 i++;
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
-            }
+            } while (isdigit(cp) || isalpha(cp) || cp == '.');
             token.end = --i;
             token.type = T_NUMBER;
         }
@@ -130,7 +149,7 @@ Vector* lexer_parse_line(Vector* cells) {
                 i++;
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
-            } while (cp != '"');
+            } while (cp != '\'');
             token.end = i;
             token.type = T_CHAR;
         }
@@ -146,7 +165,7 @@ Vector* lexer_parse_line(Vector* cells) {
         else {
             char buf[2] = { cp, '\0' };
             // Оператор
-            if (_contains(_operators, 9, buf)) {
+            if (_contains(_operators, 15, buf)) {
                 token.start = i;
                 token.type = T_OPERATOR;
                 if (_get_cp(cells, i+1) == '=' ||
