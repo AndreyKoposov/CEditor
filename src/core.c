@@ -428,11 +428,11 @@ const char* core_filename() {
 void core_set_pos(size_t row, size_t col) {
     if (row >= vecsize(doc.lines)) return;
 
-    Vector* line = core_line(row);
+    Vector** line = vecat(doc.lines, row);
 
     doc.row = row;
-    if (col >= vecsize(line))
-        doc.col = vecsize(line)-1;
+    if (col >= vecsize(*line))
+        doc.col = vecsize(*line)-1;
     else 
         doc.col = col;
 }
