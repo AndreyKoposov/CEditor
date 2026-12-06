@@ -21,7 +21,7 @@ static char* _types[] = {
 };
 
 static char* _puncts[] = {
-    "{", "}", "[", "]", "(", ")", ",", ";" 
+    "{", "}", "[", "]", "(", ")", ",", ";", ":"
 };
 
 static char* _preproc[] = {
@@ -30,7 +30,7 @@ static char* _preproc[] = {
 };
 
 static char* _operators[] = {
-    "+", "-", "*", "/", "=", "==", "->", ".", "%", "<", ">", "&", "&&", "|", "||"
+    "+", "-", "*", "/", "=", "==", "->", ".", "%", "<", ">", "&", "&&", "|", "||", "!", "^"
 };
 
 
@@ -68,6 +68,8 @@ Color lexer_get_color(TokenType type) {
         return C_MAGENTA;
     else if (type == T_ERROR)
         return C_RED;
+    else if (type == T_FUNC)
+        return C_BYELLOW;
     else if (type == T_IDENT || type == T_NUMBER)
         return C_NONE;
     else
@@ -117,7 +119,12 @@ Vector* lexer_parse_line(Vector* cells) {
             if (_contains(_preproc, 7, str_begin)) token.type = T_PREPROC;
             else 
             if (_contains(_types, 10, str_begin)) token.type = T_TYPE;
-            else token.type = T_IDENT;
+            else  {
+                if (_get_cp(cells, i+1) == '(')
+                    token.type = T_FUNC;
+                else
+                    token.type = T_IDENT;
+            }
         }
         // Число
         else if (isdigit(cp)) {
@@ -138,7 +145,7 @@ Vector* lexer_parse_line(Vector* cells) {
                 i++;
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
-            } while (cp != '"');
+            } while (cp != '"' || _get_cp(cells, i-1) == '\\');
             token.end = i;
             token.type = T_STRING;
         }
@@ -149,7 +156,7 @@ Vector* lexer_parse_line(Vector* cells) {
                 i++;
                 if (i >= vecsize(cells)) break;
                 cp = _get_cp(cells, i);
-            } while (cp != '\'');
+            } while (cp != '\'' || _get_cp(cells, i-1) == '\\');
             token.end = i;
             token.type = T_CHAR;
         }
@@ -165,7 +172,7 @@ Vector* lexer_parse_line(Vector* cells) {
         else {
             char buf[2] = { cp, '\0' };
             // Оператор
-            if (_contains(_operators, 15, buf)) {
+            if (_contains(_operators, 17, buf)) {
                 token.start = i;
                 token.type = T_OPERATOR;
                 if (_get_cp(cells, i+1) == '=' ||
@@ -179,7 +186,7 @@ Vector* lexer_parse_line(Vector* cells) {
 
             }
             // Пунктуация
-            else if (_contains(_puncts, 8, buf)) {
+            else if (_contains(_puncts, 9, buf)) {
                 token.start = i;
                 token.end = i;
                 token.type = T_PUNCT;

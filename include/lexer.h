@@ -10,7 +10,7 @@
 typedef enum token_type {
     T_KEYWORD, T_TYPE, T_IDENT, T_NUMBER, T_STRING, T_CHAR, 
     T_COMMENT_LINE, T_COMMENT_BLOCK, T_PREPROC, T_OPERATOR,
-    T_PUNCT, T_WHITESPACE, T_ERROR
+    T_PUNCT, T_WHITESPACE, T_ERROR, T_FUNC
 } TokenType;
 
 typedef struct token {

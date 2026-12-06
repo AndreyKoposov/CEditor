@@ -32,6 +32,9 @@ void _draw_color(Color color) {
     case C_YELLOW:
         term_print_esc("\x1b[33;40m");
         break;
+    case C_BYELLOW:
+        term_print_esc("\x1b[93;40m");
+        break;
     
     default:
         term_print_esc("\x1b[0m");
