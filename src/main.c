@@ -76,6 +76,30 @@ void atexit_handler() {
     core_free();
 }
 
+void _move_right() {
+    Coords coords = core_move_right();
+    if (coords.col >= term_width() + core_scroll_h())
+        core_scroll_right();
+}
+
+void _move_left() {
+    Coords coords = core_move_left(term_width());
+    if (coords.col <= core_scroll_h())
+        core_scroll_left();
+}
+
+void _move_up() {
+    Coords coords = core_move_up();
+    if (coords.row < core_scroll_v())
+        core_scroll_up();
+}
+
+void _move_down() {
+    Coords coords = core_move_down();
+    if (coords.row >= term_height() + core_scroll_v())
+        core_scroll_down();
+}
+
 int main(int argc, char* argv[]) {
     // Проверка аргументов
     if (argc != 2) {
@@ -116,7 +140,6 @@ int main(int argc, char* argv[]) {
             if (byte != '[')
                 continue;
             // Обработка esc последовательности
-            Coords coords = {0};
             int code, x, y;
             size_t X = 0, Y = 0;
             switch (byte = term_read_next())
@@ -129,30 +152,26 @@ int main(int argc, char* argv[]) {
                     X = (size_t)x-1-term_sidebar_width() + core_scroll_h();
                     Y = (size_t)y-1 + core_scroll_v();
                     // Скролл вверх
-                    if (code == 64)
-                        coords = core_move_up();
+                    if (code == 64) {
+                        _move_up();
+                    }
                     // Скролл вниз
-                    if (code == 65)
-                        coords = core_move_down();
+                    if (code == 65) {
+                        _move_down();
+                    }
                     // Скролл влево
-                    if (code == 66)
-                        coords = core_move_left(term_width());
+                    if (code == 66) {
+                        _move_left();
+                    }
                     // Скролл впрвао
-                    if (code == 67)
-                        coords = core_move_right();
+                    if (code == 67) {
+                        _move_right();
+                    }
                     // Нажатие левой кнопки
-                    if (code == 0)
+                    if (code == 0) {
                         core_set_pos(Y, X);
-
-                    if (coords.row < core_scroll_v())
-                        core_scroll_up();
-                    if (coords.row  >= term_height() + core_scroll_v())
-                        core_scroll_down();
+                    }
                     
-                    if (coords.col < core_scroll_h())
-                        core_scroll_left();
-                    if (coords.col >= term_width() + core_scroll_h())
-                        core_scroll_right();
                     break;
                 // Delete
                 case '3':
@@ -163,27 +182,19 @@ int main(int argc, char* argv[]) {
                     break;
                 // UP 
                 case 'A':
-                    coords = core_move_up();
-                    if (coords.row <= core_scroll_v())
-                        core_scroll_up();
+                    _move_up();
                     break;
                 // DOWN 
                 case 'B':
-                    coords = core_move_down();
-                    if (coords.row >= term_height() + core_scroll_v())
-                        core_scroll_down();
+                    _move_down();
                     break;
                 // RIGHT
                 case 'C':
-                    coords = core_move_right();
-                    if (coords.col >= term_width() + core_scroll_h())
-                        core_scroll_right();
+                    _move_right();
                     break;
                 // LEFT
                 case 'D':
-                    coords = core_move_left(term_width());
-                    if (coords.col <= core_scroll_h())
-                        core_scroll_left();
+                    _move_left();
                     break;
                 
                 default:
