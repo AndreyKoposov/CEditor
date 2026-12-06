@@ -38,7 +38,7 @@ typedef enum lexer_state {
     NORMAL, IN_COMMENT
 } State;
 
-// static State prev_state = NORMAL;
+static State prev_state = NORMAL;
 
 uint32_t _get_cp(Vector* cells, size_t i) {
     if (i >= vecsize(cells)) return 0;
@@ -92,6 +92,30 @@ Vector* lexer_parse_line(Vector* cells) {
         // Конец строки
         if (cp == '\0') {
             break;
+        }
+        // Многострочный комментарий (продолжение)
+        else if (prev_state == IN_COMMENT) {
+            token.start = i;
+            token.type = T_COMMENT_BLOCK;
+            while(cp != '*' || _get_cp(cells, i+1) != '/') {
+                if (i++ >= vecsize(cells)-1) break;
+                cp = _get_cp(cells, i);
+
+            }
+            if (i >= vecsize(cells)-1) {
+                token.end = vecsize(cells)-2;
+            }
+            else {
+                token.end = ++i;
+                prev_state = NORMAL;
+            }
+        }
+        // Многострочный комментарий (начало)
+        else if (cp == '/' && _get_cp(cells, i+1) == '*') {
+            token.start = i;
+            token.type = T_COMMENT_BLOCK;
+            prev_state = IN_COMMENT;
+            token.end = ++i;
         }
         // Пробел
         else if (cp == ' ') {
@@ -203,4 +227,8 @@ Vector* lexer_parse_line(Vector* cells) {
     vecdes(string);
 
     return tokens;
+}
+
+void lexer_reset() {
+    prev_state = NORMAL;
 }

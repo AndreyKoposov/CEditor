@@ -1,6 +1,8 @@
 #ifndef CORE_H
 #define CORE_H
 
+#include <stdlib.h>
+
 #include "cstructsv2/structs/vector.h"
 #include "cell.h"
 
@@ -36,7 +38,7 @@ size_t core_scroll_v();
 size_t core_scroll_h();
 
 void core_free();
-Vector* core_line(int l);
+Vector* core_line(size_t l);
 size_t core_total_lines();
 const char* core_filename();
 void core_set_pos(size_t row, size_t col);

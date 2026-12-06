@@ -403,9 +403,10 @@ size_t core_total_lines() {
     return vecsize(doc.lines);
 }
 
-Vector* core_line(int l) {
+Vector* core_line(size_t l) {
     Vector** line = vecat(doc.lines, l);
     Vector* tokens = lexer_parse_line(*line);
+    if (l >= vecsize(doc.lines)-1) lexer_reset();
 
     for (size_t i = 0; i < vecsize(tokens); i++) {
         Token token = *(Token*)vecat(tokens, i);
