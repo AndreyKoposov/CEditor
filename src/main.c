@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <unistd.h>
 #include <string.h>
+#include <ctype.h>
 
 #include "terminal.h"
 #include "core.h"
@@ -15,6 +16,55 @@
 #define CTRL_C 0x03
 #define CTRL_S 0x13
 
+
+int _ctoi(char c) {
+    return c - '0';
+}
+
+int _parse_mouse(int*b, int* x, int* y) {
+    // ESC [ < b ; x ; y M
+    // Число b
+    char b1 = term_read_next();
+    char byte = term_read_next();
+    if (isdigit(byte)) {
+        *b = _ctoi(b1)*10 + _ctoi(byte);
+        // Пропускаем ;
+        term_read_next();
+    }
+    else {
+        *b = _ctoi(b1);
+    }
+    Vector* stack = vector(sizeof(char), NULL, NULL);
+    // Число X
+    *x = 0;
+    char _x;
+    while (isdigit(_x = term_read_next())) {
+        vecpush(stack, &_x);
+    }
+    size_t c = 1;
+    while (vecsize(stack) > 0) {
+        char s;
+        vecpop(stack, &s);
+        *x += _ctoi(s) * c;
+        c *= 10;
+    }
+    // Число Y
+    *y = 0;
+    char _y;
+    while (isdigit(_y = term_read_next())) {
+        vecpush(stack, &_y);
+    }
+    c = 1;
+    while (vecsize(stack) > 0) {
+        char s;
+        vecpop(stack, &s);
+        *y += _ctoi(s) * c;
+        c *= 10;
+    }
+    vecdes(stack);
+
+    return 0;
+}
 
 void sig_handler(int signum) {
     term_quit_raw();
@@ -67,15 +117,17 @@ int main(int argc, char* argv[]) {
                 continue;
             // Обработка esc последовательности
             Coords coords = {0};
-            int code;
+            int code, x, y;
+            size_t X = 0, Y = 0;
             switch (byte = term_read_next())
             {
                 // Mouse
                 case '<':
-                    code = (term_read_next() - '0') * 10 + (term_read_next() - '0');
-                    // ПРоматываем до конца esc последовательности
-                    while (byte != 'M')
-                        byte = term_read_next();
+                    // Получаем координаты нажатой клетки
+                    _parse_mouse(&code, &x, &y);
+                    // Переводим координаты терминала в координаты документа
+                    X = (size_t)x-1-term_sidebar_width() + core_scroll_h();
+                    Y = (size_t)y-1 + core_scroll_v();
                     // Скролл вверх
                     if (code == 64)
                         coords = core_move_up();
@@ -88,6 +140,9 @@ int main(int argc, char* argv[]) {
                     // Скролл впрвао
                     if (code == 67)
                         coords = core_move_right();
+                    // Нажатие левой кнопки
+                    if (code == 0)
+                        core_set_pos(Y, X);
 
                     if (coords.row < core_scroll_v())
                         core_scroll_up();

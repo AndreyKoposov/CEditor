@@ -39,6 +39,7 @@ void core_free();
 Vector* core_line(int l);
 size_t core_total_lines();
 const char* core_filename();
+void core_set_pos(size_t row, size_t col);
 
 
 #endif

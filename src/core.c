@@ -423,3 +423,15 @@ Vector* core_line(int l) {
 const char* core_filename() {
     return doc.filename;
 }
+
+void core_set_pos(size_t row, size_t col) {
+    if (row >= vecsize(doc.lines)) return;
+
+    Vector* line = core_line(row);
+
+    doc.row = row;
+    if (col >= vecsize(line))
+        doc.col = vecsize(line)-1;
+    else 
+        doc.col = col;
+}
