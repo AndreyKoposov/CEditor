@@ -431,8 +431,13 @@ void core_set_pos(size_t row, size_t col) {
     Vector** line = vecat(doc.lines, row);
 
     doc.row = row;
-    if (col >= vecsize(*line))
+    if (col >= vecsize(*line)) {
         doc.col = vecsize(*line)-1;
+
+        // Если строка за границей экрана, то скроллим влево
+        if (doc.scroll_h > vecsize(*line)-1)
+            doc.scroll_h = vecsize(*line)-1;
+    }
     else 
         doc.col = col;
 }
