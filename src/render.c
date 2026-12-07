@@ -126,8 +126,11 @@ void render() {
     // Очищаем строку
     term_print_esc("\x1b[2K");   
     char buffer[64];
+    // Метка о измененном файле
+    char star = core_is_saved() ? ' ' : '*';
     int total = snprintf(buffer, sizeof(buffer), 
-                        "Ln %zu, Col %zu  Spaces: 4  UTF-8  %s", core_get_pos().row+1, core_get_pos().col+1, core_filename());
+                        "Ln %zu, Col %zu  Spaces: 4  UTF-8  %s%c", core_get_pos().row+1, 
+                        core_get_pos().col+1, core_filename(), star);
     term_write(buffer, total);
     // Сбрасываем цвет
     term_print_esc("\x1b[0m");

@@ -431,8 +431,8 @@ int core_paste_text() {
         Cell* cell = vecat(clipboard, i);
         if (i == vecsize(clipboard)-1) {
             vecpush(line, cell);
-            doc.scroll_h = vecsize(line)-1;
-            doc.col = vecsize(line)-1;
+            doc.scroll_h = 0;
+            doc.col = 0;
         }
         else if (cell->code_point == '\0') {
             vecpush(line, cell);
@@ -502,6 +502,10 @@ Vector* core_lexer_line(size_t l) {
 
 const char* core_filename() {
     return doc.filename;
+}
+
+bool core_is_saved() {
+    return doc.dirty == 0;
 }
 
 void core_set_pos(size_t row, size_t col) {

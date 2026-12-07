@@ -44,6 +44,7 @@ void core_free();
 Vector* core_lexer_line(size_t l);
 size_t core_total_lines();
 const char* core_filename();
+bool core_is_saved();
 void core_set_pos(size_t row, size_t col);
 
 
