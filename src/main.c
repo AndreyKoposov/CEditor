@@ -126,14 +126,14 @@ void _move_down() {
 int main(int argc, char* argv[]) {
     // Проверка аргументов
     if (argc != 2) {
-        printf("Usage: ceditor <filename>");
+        printf("Usage: ceditor <filename>\n");
         return -1;
     }
+    // Загружаем файл
+    if (core_load(argv[1]) != 0) return -1;
     // Регистрируем atexit
     if (atexit(atexit_handler) != 0) 
         return -1;
-    // Загружаем файл
-    if (core_load(argv[1]) != 0) return -1;
     // Устанавлиаем обработчик сигналов для корректного выхода из raw mode
     struct sigaction sa = {0};
     sa.sa_handler = sig_handler;
