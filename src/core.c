@@ -426,14 +426,21 @@ int core_paste_text() {
 
     // Удаляем '\0'
     vecpop(line, NULL);
+
     for (size_t i = 0; i < vecsize(clipboard); i++) {
         Cell* cell = vecat(clipboard, i);
-        if (cell->code_point == '\0') {
+        if (i == vecsize(clipboard)-1) {
+            vecpush(line, cell);
+            doc.scroll_h = vecsize(line)-1;
+            doc.col = vecsize(line)-1;
+        }
+        else if (cell->code_point == '\0') {
             vecpush(line, cell);
             line = vector(sizeof(Cell), NULL, NULL);
             vecpush(line, cell);
-            vecinsert(doc.lines, doc.row++, &line);
+            vecinsert(doc.lines, doc.row+1, &line);
             doc.col = 0;
+            doc.scroll_h = 0;
         }
         else {
             vecinsert(line, doc.col++, cell);
