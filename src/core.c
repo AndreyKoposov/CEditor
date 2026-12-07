@@ -24,7 +24,7 @@ typedef struct document {
 
 Document doc = {NULL, NULL, 0, 0, 0, 0, 0};
 
-Vector* clipboard = NULL;
+static Vector* clipboard = NULL;
 
 Coords sel1 = {0};
 Coords sel2 = {0};
@@ -254,7 +254,7 @@ int core_load(const char* path) {
     doc.row = vecsize(doc.lines) - 1;
     doc.col = 0;
 
-    clipboard = vector(sizeof(char), NULL, NULL);
+    clipboard = vector(sizeof(Cell), NULL, NULL);
 
     return 0;
 }
@@ -419,8 +419,24 @@ int core_swap(int dir) {
     return 0;
 }
 
+int core_paste_text() {
+    if (vecsize(clipboard) == 0) return 0;
+
+    Vector* line = _get_current_line();
+
+    // Удаляем '\0'
+    vecpop(line, NULL);
+    for (size_t i = 0; i < vecsize(clipboard); i++) {
+        vecpush(line, vecat(clipboard, i));
+    }
+
+    doc.dirty = 1;
+
+    return 0;
+}
+
 int core_cut() {
-    if (doc.row <= 1) return 0;
+    if (doc.row <= 0) return 0;
 
     veccpy(clipboard, _get_current_line());
     core_move_up();

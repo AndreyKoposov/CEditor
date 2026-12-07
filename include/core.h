@@ -23,6 +23,7 @@ int core_backspace();
 int core_delete();
 int core_swap(int dir);
 int core_cut();
+int core_paste_text();
 
 void core_scroll_up();
 void core_scroll_down();

@@ -84,6 +84,7 @@ void _modifiers() {
         break;
     
     default:
+        term_read_next();
         break;
     }
 }
@@ -243,9 +244,9 @@ int main(int argc, char* argv[]) {
         else if (byte == 0x18) {
             core_cut();
         }
-        // CTRL + V
-        else if (byte == 0x18) {
-            
+        // CTRL + P
+        else if (byte == 0x10) {
+            core_paste_text();
         }
         // Backspace
         else if (byte == 0x7F || byte == 0x08) {
