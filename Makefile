@@ -15,8 +15,12 @@ APP  	:= ceditor
 APP_MAIN   := $(SRC)/main.c
 COMMON_SRC := $(filter-out $(APP_MAIN), $(wildcard $(SRC)/*.c))
 
+PREFIX  ?= $$HOME/opt
+DIRNAME := ceditor
+BINDIR  := bin
 
-.PHONY: app test clean run run_tests
+
+.PHONY: app test clean run run_tests install uninstall
 
 app: ${COMMON_SRC} ${APP_MAIN}
 	${CC} ${CFLAGS} $^ ${STRUCTS} -o ${BUILD}/${APP}
@@ -29,6 +33,15 @@ run: app
 
 run_tests: test
 	${VFLAGS} ${BUILD}/test
+
+install: app
+	install -d ${PREFIX}/${DIRNAME}
+	install -d ${PREFIX}/${DIRNAME}/${BINDIR}
+	install -m 644 ${BUILD}/${APP} ${PREFIX}/${DIRNAME}/${BINDIR}/
+	chmod +x ${PREFIX}/${DIRNAME}/${BINDIR}/ceditor
+
+uninstall:
+	rm -rf $(PREFIX)/${DIRNAME}
 
 clean:
 	rm -r $(BUILD) ; mkdir -p build

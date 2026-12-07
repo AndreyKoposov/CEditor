@@ -21,6 +21,7 @@ typedef struct token {
 
 Color lexer_get_color(TokenType type);
 Vector* lexer_parse_line(Vector* cells);
+void lexer_reset();
 
 
 #endif

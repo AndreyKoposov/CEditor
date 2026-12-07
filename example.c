@@ -1,6 +1,5 @@
 #include <stdio.h>
 
-
 int* bubble_sort(int arr[], size_t n) {
     if (n == 1)
         return arr;

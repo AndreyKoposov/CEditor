@@ -87,7 +87,6 @@ void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {
         else
             _draw_cell(*cell);
     }
-    //term_write(line + core_scroll_h(), line_width);
     // Очищаем хвост строки
     term_print_esc("\x1b[K");
 
@@ -112,9 +111,14 @@ void render() {
     size_t line_pos = 0;
     for (size_t i = core_scroll_v(); i < core_scroll_v() + term_height(); i++) {
         if (i >= core_total_lines()) break;
-        Vector* line = core_line(i);
+        Vector* line = core_lexer_line(i);
         _draw_line(line, i, line_pos);
         line_pos++;
+    }
+    // Очищаем нижнюю часть терминала
+    for (size_t i = core_total_lines() - core_scroll_v(); i < term_height(); i++) {
+        term_set_pos(0, i);
+        term_print_esc("\x1b[2K");
     }
     // Цвет шрифта - серый
     term_print_esc("\x1b[90;40m");
@@ -122,8 +126,11 @@ void render() {
     // Очищаем строку
     term_print_esc("\x1b[2K");   
     char buffer[64];
+    // Метка о измененном файле
+    char star = core_is_saved() ? ' ' : '*';
     int total = snprintf(buffer, sizeof(buffer), 
-                        "Ln %zu, Col %zu  Spaces: 4  UTF-8  %s", core_get_pos().row+1, core_get_pos().col+1, core_filename());
+                        "Ln %zu, Col %zu  Spaces: 4  UTF-8  %s%c", core_get_pos().row+1, 
+                        core_get_pos().col+1, core_filename(), star);
     term_write(buffer, total);
     // Сбрасываем цвет
     term_print_esc("\x1b[0m");
