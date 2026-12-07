@@ -273,11 +273,11 @@ int main(int argc, char* argv[]) {
                 core_insert_char(byte);
 
                 // Автодополнение
-                if (byte == '{') core_insert_char('}');
-                if (byte == '[') core_insert_char(']');
-                if (byte == '(') core_insert_char(')');
-                if (byte == '"') core_insert_char('"');
-                if (byte == '\'') core_insert_char('\'');
+                if (byte == '{') { core_insert_char('}'); core_move_left(term_width()); }
+                if (byte == '[') { core_insert_char(']'); core_move_left(term_width()); }
+                if (byte == '(') { core_insert_char(')'); core_move_left(term_width()); }
+                if (byte == '"') { core_insert_char('"'); core_move_left(term_width()); }
+                if (byte == '\'') { core_insert_char('\''); core_move_left(term_width()); }
             }
             // 2 Bytes
             else if (to_read == 1) {
