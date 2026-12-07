@@ -1,53 +1,35 @@
-#include <stdio.h>
+#include "utf8.h"
 
-
-int* bubble_sort(int arr[], size_t n) {
-    if (n == 1)
-        return arr;
-    for (size_t j = 0; j < n - 1; j++) {
-        if (arr[j] > arr[j+1]) {
-            size_t tmp = arr[j];
-            arr[j] = arr[j+1];
-            arr[j+1] = tmp;
-        }
-    }
-    return bubble_sort(arr, n - 1);
-} /* long comment */
-// Comment test
-int main() {
-    int arr[] = {3,4,5,6,7,8,9,1,2,0};
-
-    int* sorted = bubble_sort(arr, 10);
-
-    for (int i = 0; i < 10; i++) {
-        printf("%d, ", sorted[i]);
-    }
-    printf("\n");
+// Комментарий
+size_t utf8_extra_bytes(char byte) {
+    if ((byte & 0x80) == 0)
+        return 0;
+    else if ((byte & 0xE0) == 0xC0)
+        return 1;
+    else if ((byte & 0xF0) == 0xE0)
+        return 2;
+    else if ((byte & 0xF8) == 0xF0)
+        return 3;
+    else
+        return 0;
 }
 
-#include <stdio.h>
+uint32_t utf8_decode(char s1, char s2) {
+    return ((s1 & 0x1F) << 6) | (s2 & 0x3F);
+}
 
-
-int* bubble_sort(int arr[], size_t n) {
-    if (n == 1)
-        return arr;
-    for (size_t j = 0; j < n - 1; j++) {
-        if (arr[j] > arr[j+1]) {
-            size_t tmp = arr[j];
-            arr[j] = arr[j+1];
-            arr[j+1] = tmp;
-        }
+size_t utf8_encode(uint32_t cp, char* buf) {
+    if (cp < 0x80) {
+        buf[0] = (char)cp;
+        return 1;
     }
-    return bubble_sort(arr, n - 1);
-} /* long comment */
-// Comment test
-int main() {
-    int arr[] = {4,5,6,7,8,9,1,2,0,3,4,5,6,7,8,9,1,2,0};
-
-    int* sorted = bubble_sort(arr, 10);
-
-    for (int i = 0; i < 10; i++) {
-        printf("%d, striiiiiiiiiiing", sorted[i]);
+    else if (cp <= 0x7FF) {
+        buf[0] = 0xC0 | (cp >> 6);
+        buf[1] = 0x80 | (cp & 0x3F);
+        return 2;
     }
-    printf("\n");
+    else {
+        buf[0] = 0;
+        return 1;
+    }
 }

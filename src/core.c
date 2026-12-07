@@ -2,10 +2,15 @@
 #include <stdlib.h>
 
 #include "core.h"
-#include "cstructsv2/structs/vector.h"
+#include "cell.h"
+#include "utf8.h"
+#include "lexer.h"
 
 #define MAX_FILE_SIZE 1024*1024
 
+typedef enum selection_state {
+    S_NONE, S_FIRST, S_SECOND
+} SState;
 
 typedef struct document {
     Vector* lines;
@@ -18,6 +23,12 @@ typedef struct document {
 } Document; 
 
 Document doc = {NULL, NULL, 0, 0, 0, 0, 0};
+
+static Vector* clipboard = NULL;
+
+Coords sel1 = {0};
+Coords sel2 = {0};
+SState sel_state = S_NONE;
 
 Vector* _get_current_line() {
     Vector** line_ptr = vecat(doc.lines, doc.row);
@@ -196,21 +207,40 @@ int core_load(const char* path) {
     Vector* lines = vector(sizeof(Vector*), NULL, NULL);
     // Загружаем построчно
     char next = 0;
-    char termintaor = '\0';
-    Vector* buffer = vector(sizeof(char), NULL, NULL);
+    Cell terminator = {'\0', C_NONE, C_NONE};
+    Vector* buffer = vector(sizeof(Cell), NULL, NULL);
     while (1) {
         next = getc(f);
+
         if (next == '\n' || next == EOF) {
             // Конец строки
-            vecpush(buffer, &termintaor);
+            vecpush(buffer, &terminator);
             // Новая строка
             Vector* new_line = vecclone(buffer);
             vecpush(lines, &new_line);
             // Очистка
             veccle(buffer);
         }
-        else
-            vecpush(buffer, &next);
+        else {
+            Cell cell = {0};
+            size_t to_read = utf8_extra_bytes(next);
+            // ASCII
+            if (to_read == 0) {
+                cell.code_point = next;
+            }
+            // 2 Bytes
+            else if (to_read == 1) {
+                char second = getc(f);
+                cell.code_point = utf8_decode(next, second);
+            }
+            // >2 Bytes
+            else {
+                for (size_t i = 0; i < to_read; i++)
+                    getc(f);
+                cell.code_point = 0xFFFD;
+            }
+            vecpush(buffer, &cell);
+        }
         if (next == EOF)
             break;
     }
@@ -223,6 +253,8 @@ int core_load(const char* path) {
     doc.filename = path;
     doc.row = vecsize(doc.lines) - 1;
     doc.col = 0;
+
+    clipboard = vector(sizeof(Cell), NULL, NULL);
 
     return 0;
 }
@@ -243,8 +275,13 @@ int core_save() {
         Vector** line = vecat(doc.lines, i);
         // Проходим по всем символам не включая '\0'
         for (size_t j = 0; j < vecsize(*line)-1; j++) {
-            char* next = vecat(*line, j);
-            putc(*next, f);
+            Cell* next = vecat(*line, j);
+
+            char buffer[2] = {0};
+            size_t to_put = utf8_encode((*next).code_point, buffer);
+            putc(buffer[0], f);
+            if (to_put == 2)
+                putc(buffer[1], f);
         }
         if (i < vecsize(doc.lines)-1)
             putc('\n', f);
@@ -259,11 +296,11 @@ int core_save() {
 // Mutations
 int core_insert_newline() {
     Vector* line = _get_current_line();
-    Vector* newline = vector(sizeof(char), NULL, NULL);
+    Vector* newline = vector(sizeof(Cell), NULL, NULL);
 
     // Переносим символы в новую строку
     for (size_t i = doc.col; i < vecsize(line); i++) {
-        char* c = vecat(line, i);
+        Cell* c = vecat(line, i);
         vecpush(newline, c);
     }
     // Удаляем скопированные элементы из текущей строки
@@ -279,12 +316,13 @@ int core_insert_newline() {
     return 0;
 }
 
-int core_insert_char(char c) {
+int core_insert_char(uint32_t c) {
     if (c == '\n') 
         core_insert_newline();
     else {
         Vector* line = _get_current_line();
-        vecinsert(line, doc.col, &c);
+        Cell cell = {c, C_NONE, C_NONE};
+        vecinsert(line, doc.col, &cell);
         doc.col++;
     }
 
@@ -305,7 +343,7 @@ int core_backspace() {
         size_t pos = vecsize(prev_line);
         // Переносим символы из текущей строки в предыдущую
         for (size_t i = 0; i < vecsize(line); i++) {
-            char* c = vecat(line, i);
+            Cell* c = vecat(line, i);
             vecpush(prev_line, c);
         }
         // Удаляем строку из документа
@@ -341,7 +379,7 @@ int core_delete() {
         vecpop(line, NULL);
         // Переносим символы из следующей строки в текущую
         for (size_t i = 0; i < vecsize(next_line); i++) {
-            char* c = vecat(next_line, i);
+            Cell* c = vecat(next_line, i);
             vecpush(line, c);
         }
         // Удаляем строку из документа
@@ -362,6 +400,71 @@ int core_delete() {
     return 0;
 }
 
+int core_swap(int dir) {
+    Vector* line = _get_current_line();
+
+    if (dir == 1 && doc.row > 0) {
+        Vector** prev_line = vecat(doc.lines, doc.row-1);
+        vecswp(line, *prev_line);
+        core_move_up();
+    }
+    if (dir == 0 && doc.row < vecsize(doc.lines)-1) {
+        Vector** next_line = vecat(doc.lines, doc.row+1);
+        vecswp(line, *next_line);
+        core_move_down();
+    }
+
+    doc.dirty = 1;
+
+    return 0;
+}
+
+int core_paste_text() {
+    if (vecsize(clipboard) == 0) return 0;
+
+    Vector* line = _get_current_line();
+
+    // Удаляем '\0'
+    vecpop(line, NULL);
+
+    for (size_t i = 0; i < vecsize(clipboard); i++) {
+        Cell* cell = vecat(clipboard, i);
+        if (i == vecsize(clipboard)-1) {
+            vecpush(line, cell);
+            doc.scroll_h = 0;
+            doc.col = 0;
+        }
+        else if (cell->code_point == '\0') {
+            vecpush(line, cell);
+            line = vector(sizeof(Cell), NULL, NULL);
+            vecpush(line, cell);
+            vecinsert(doc.lines, doc.row+1, &line);
+            doc.col = 0;
+            doc.scroll_h = 0;
+        }
+        else {
+            vecinsert(line, doc.col++, cell);
+        }
+    }
+
+    doc.dirty = 1;
+
+    return 0;
+}
+
+int core_cut() {
+    if (doc.row <= 0) return 0;
+
+    veccpy(clipboard, _get_current_line());
+    vecdes(_get_current_line());
+    core_move_up();
+    vecerase(doc.lines, doc.row+1);
+
+    doc.dirty = 1;
+
+    return 0;
+}
+
 // Utils
 void core_free() {
     for (size_t i = 0; i < vecsize(doc.lines); i++) {
@@ -370,17 +473,54 @@ void core_free() {
     }
     vecdes(doc.lines);
     doc.lines = NULL;
+
+    vecdes(clipboard);
+    clipboard = NULL;
 }
 
 size_t core_total_lines() {
     return vecsize(doc.lines);
 }
 
-char* core_line(int l) {
+Vector* core_lexer_line(size_t l) {
     Vector** line = vecat(doc.lines, l);
-    return vecat(*line, 0);
+    Vector* tokens = lexer_parse_line(*line);
+    if (l >= vecsize(doc.lines)-1) lexer_reset();
+
+    for (size_t i = 0; i < vecsize(tokens); i++) {
+        Token token = *(Token*)vecat(tokens, i);
+        Color color = lexer_get_color(token.type);
+        for (size_t j = token.start; j <= token.end && j < vecsize(*line); j++) {
+            Cell* cell = vecat(*line, j);
+            cell->fg = color;
+        }
+    }
+    vecdes(tokens);
+
+    return *line;
 }
 
 const char* core_filename() {
     return doc.filename;
+}
+
+bool core_is_saved() {
+    return doc.dirty == 0;
+}
+
+void core_set_pos(size_t row, size_t col) {
+    if (row >= vecsize(doc.lines)) return;
+
+    Vector** line = vecat(doc.lines, row);
+
+    doc.row = row;
+    if (col >= vecsize(*line)) {
+        doc.col = vecsize(*line)-1;
+
+        // Если строка за границей экрана, то скроллим влево
+        if (doc.scroll_h > vecsize(*line)-1)
+            doc.scroll_h = vecsize(*line)-1;
+    }
+    else 
+        doc.col = col;
 }
