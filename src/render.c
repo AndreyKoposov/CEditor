@@ -111,7 +111,7 @@ void render() {
     size_t line_pos = 0;
     for (size_t i = core_scroll_v(); i < core_scroll_v() + term_height(); i++) {
         if (i >= core_total_lines()) break;
-        Vector* line = core_line(i);
+        Vector* line = core_lexer_line(i);
         _draw_line(line, i, line_pos);
         line_pos++;
     }

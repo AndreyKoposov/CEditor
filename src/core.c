@@ -427,7 +427,17 @@ int core_paste_text() {
     // Удаляем '\0'
     vecpop(line, NULL);
     for (size_t i = 0; i < vecsize(clipboard); i++) {
-        vecpush(line, vecat(clipboard, i));
+        Cell* cell = vecat(clipboard, i);
+        if (cell->code_point == '\0') {
+            vecpush(line, cell);
+            line = vector(sizeof(Cell), NULL, NULL);
+            vecpush(line, cell);
+            vecinsert(doc.lines, doc.row++, &line);
+            doc.col = 0;
+        }
+        else {
+            vecinsert(line, doc.col++, cell);
+        }
     }
 
     doc.dirty = 1;
@@ -439,6 +449,7 @@ int core_cut() {
     if (doc.row <= 0) return 0;
 
     veccpy(clipboard, _get_current_line());
+    vecdes(_get_current_line());
     core_move_up();
     vecerase(doc.lines, doc.row+1);
 
@@ -464,10 +475,10 @@ size_t core_total_lines() {
     return vecsize(doc.lines);
 }
 
-Vector* core_line(size_t l) {
+Vector* core_lexer_line(size_t l) {
     Vector** line = vecat(doc.lines, l);
-    Vector* tokens = lexer_parse_line(*line);
     if (l >= vecsize(doc.lines)-1) lexer_reset();
+    Vector* tokens = lexer_parse_line(*line);
 
     for (size_t i = 0; i < vecsize(tokens); i++) {
         Token token = *(Token*)vecat(tokens, i);
