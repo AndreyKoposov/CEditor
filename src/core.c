@@ -8,6 +8,9 @@
 
 #define MAX_FILE_SIZE 1024*1024
 
+typedef enum selection_state {
+    S_NONE, S_FIRST, S_SECOND
+} SState;
 
 typedef struct document {
     Vector* lines;
@@ -20,6 +23,12 @@ typedef struct document {
 } Document; 
 
 Document doc = {NULL, NULL, 0, 0, 0, 0, 0};
+
+Vector* clipboard = NULL;
+
+Coords sel1 = {0};
+Coords sel2 = {0};
+SState sel_state = S_NONE;
 
 Vector* _get_current_line() {
     Vector** line_ptr = vecat(doc.lines, doc.row);
@@ -245,6 +254,8 @@ int core_load(const char* path) {
     doc.row = vecsize(doc.lines) - 1;
     doc.col = 0;
 
+    clipboard = vector(sizeof(char), NULL, NULL);
+
     return 0;
 }
 
@@ -403,6 +414,20 @@ int core_swap(int dir) {
         core_move_down();
     }
 
+    doc.dirty = 1;
+
+    return 0;
+}
+
+int core_cut() {
+    if (doc.row <= 1) return 0;
+
+    veccpy(clipboard, _get_current_line());
+    core_move_up();
+    vecerase(doc.lines, doc.row+1);
+
+    doc.dirty = 1;
+
     return 0;
 }
 
@@ -414,6 +439,9 @@ void core_free() {
     }
     vecdes(doc.lines);
     doc.lines = NULL;
+
+    vecdes(clipboard);
+    clipboard = NULL;
 }
 
 size_t core_total_lines() {

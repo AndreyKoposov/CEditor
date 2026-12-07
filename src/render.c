@@ -87,7 +87,6 @@ void _draw_line(Vector* line, size_t line_num, size_t line_pos_y) {
         else
             _draw_cell(*cell);
     }
-    //term_write(line + core_scroll_h(), line_width);
     // Очищаем хвост строки
     term_print_esc("\x1b[K");
 
@@ -115,6 +114,11 @@ void render() {
         Vector* line = core_line(i);
         _draw_line(line, i, line_pos);
         line_pos++;
+    }
+    // Очищаем нижнюю часть терминала
+    for (size_t i = core_total_lines() - core_scroll_v(); i < term_height(); i++) {
+        term_set_pos(0, i);
+        term_print_esc("\x1b[2K");
     }
     // Цвет шрифта - серый
     term_print_esc("\x1b[90;40m");

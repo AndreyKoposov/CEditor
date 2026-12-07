@@ -239,6 +239,14 @@ int main(int argc, char* argv[]) {
         else if (byte == CTRL_S) {
             if (core_save() != 0) return -1;
         }
+        // CTRL + X
+        else if (byte == 0x18) {
+            core_cut();
+        }
+        // CTRL + V
+        else if (byte == 0x18) {
+            
+        }
         // Backspace
         else if (byte == 0x7F || byte == 0x08) {
             core_backspace();
