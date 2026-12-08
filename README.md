@@ -43,6 +43,7 @@
 - Компилятор C (GCC / Clang)
 - Терминал с поддержкой ANSI-escape-последовательностей
 - Linux / macOS / WSL (Windows)
+- [CStructsV2](https://github.com/AndreyKoposov/CStructsV2)
 
 ### Сборка
 
